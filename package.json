@@ -1,0 +1,11 @@
+{
+  "name": "sense-alerta-encostas",
+  "version": "0.1.0",
+  "description": "Demonstração do painel de alerta de encostas do Sense, com dados simulados.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8000"
+  }
+}

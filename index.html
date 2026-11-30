@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sense · alerta de deslizamento para encostas</title>
+  <meta name="description" content="O Sense mede a encosta por dentro e transforma chuva, água e movimento em cinco níveis de alerta, cada um com uma ação definida.">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="largura">
+      <a class="marca" href="./">Sense <span>· COLI</span></a>
+      <span class="selo">Hack Brasil 2026 · Meio ambiente &amp; economia verde</span>
+    </div>
+  </header>
+
+  <main class="largura">
+    <section class="capa">
+      <h1>Saber que a encosta vai romper antes de ela romper.</h1>
+      <p class="lide">O Sense mede a encosta por dentro, com sensores em um furo no solo, e transforma chuva, água e movimento em cinco níveis de alerta. Cada nível diz quem é avisado e o que fazer.</p>
+      <div class="acoes">
+        <a class="botao principal" href="demo/">Abrir a demonstração</a>
+        <a class="botao" href="https://github.com/mizaelcorreia/sense-alerta-encostas">Ver o código</a>
+      </div>
+    </section>
+
+    <section class="secao">
+      <h2 class="titulo">O problema</h2>
+      <div class="colunas">
+        <div class="cartao"><h3>A chuva está mais forte</h3><p>Chuvas extremas ficam mais frequentes com a mudança do clima. No Brasil, deslizamentos fecham rodovias e matam pessoas em quase toda estação chuvosa.</p></div>
+        <div class="cartao"><h3>O aviso de hoje olha só a chuva</h3><p>Os alertas comuns usam a chuva acumulada na região. Eles não dizem qual encosta está se mexendo, então avisam demais ou tarde demais.</p></div>
+        <div class="cartao"><h3>A vistoria chega depois</h3><p>Uma vistoria visual mostra trincas na superfície. O movimento começa metros abaixo, dias antes, onde ninguém vê.</p></div>
+      </div>
+    </section>
+
+    <section class="secao">
+      <h2 class="titulo">Como o Sense funciona</h2>
+      <div class="colunas">
+        <div class="cartao"><h3>1. Mede por dentro</h3><p>Uma corrente de sensores desce em um furo na encosta. Ela mede quanto o solo se desloca em cada profundidade e quanto a água subiu.</p></div>
+        <div class="cartao"><h3>2. Junta três sinais</h3><p>Chuva, água no solo e movimento são lidos de hora em hora. A velocidade e a aceleração do movimento pesam mais do que a chuva.</p></div>
+        <div class="cartao"><h3>3. Entrega uma decisão</h3><p>O painel mostra um nível por encosta, o motivo e a ação combinada. Se o dado some, o painel diz que não sabe. Dado ausente nunca vira Normal.</p></div>
+      </div>
+    </section>
+
+    <section class="secao">
+      <h2 class="titulo">Cinco níveis, cinco ações</h2>
+      <div class="cartao">
+        <ul class="niveis">
+          <li><b style="background:#2e9e5b">Normal</b><span>Rotina. Nenhum sinal acima dos limites.</span></li>
+          <li><b style="background:#d4b106">Observação</b><span>Um sinal acima do limite baixo. A equipe de monitoramento acompanha, sem chamar o cliente.</span></li>
+          <li><b style="background:#ef8a17">Atenção</b><span>Dois sinais juntos ou movimento claro. O engenheiro responsável é avisado e a vistoria é agendada.</span></li>
+          <li><b style="background:#d9342b">Alerta</b><span>Movimento junto com muita água ou muita chuva. Vistoria urgente e sinalização preventiva.</span></li>
+          <li><b style="background:#7a2cbf">Alarme</b><span>Movimento rápido ou acelerando. Um operador confirma e o responsável decide interditar.</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="secao">
+      <h2 class="titulo">Para quem</h2>
+      <div class="colunas">
+        <div class="cartao"><h3>Rodovias e ferrovias</h3><p>Concessionárias que precisam decidir quando sinalizar ou fechar um trecho ao pé de um talude.</p></div>
+        <div class="cartao"><h3>Mineração e obras</h3><p>Equipes de geotecnia que acompanham taludes de corte e aterro durante a estação chuvosa.</p></div>
+        <div class="cartao"><h3>Cidades</h3><p>Defesas civis que querem saber qual encosta ocupada está se movendo, e não só quanto choveu.</p></div>
+      </div>
+    </section>
+
+    <section class="secao">
+      <h2 class="titulo">Em que ponto estamos</h2>
+      <div class="cartao">
+        <p>O Sense é um projeto da COLI em fase de protótipo. A demonstração deste site roda com dados simulados por um modelo simples de chuva, água e movimento, com limites ilustrativos. Ela mostra como o painel decide. Ainda não há encosta real instrumentada, e os limites de cada nível serão calibrados no primeiro piloto.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="largura">Sense · COLI · projeto inscrito no Hack Brasil 2026.</div>
+  </footer>
+</body>
+</html>

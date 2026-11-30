@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sense · painel de alerta de encostas (demonstração)</title>
+  <meta name="description" content="Demonstração do painel do Sense: cinco níveis de alerta para uma encosta instrumentada, com dados simulados.">
+  <link rel="stylesheet" href="../estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="largura">
+      <a class="marca" href="../">Sense <span>· COLI</span></a>
+      <span class="selo">Demonstração com dados simulados</span>
+    </div>
+  </header>
+  <main class="largura">
+    <div class="controles">
+      <label for="cenario">Cenário</label>
+      <select id="cenario"></select>
+      <button id="tocar" class="principal" type="button">Reproduzir</button>
+      <input id="tempo" type="range" min="0" value="0" step="1" aria-label="Momento da simulação">
+      <span id="relogio" class="relogio"></span>
+    </div>
+    <p id="descricao" class="descricao"></p>
+
+    <div class="grade">
+      <section class="cartao" aria-live="polite">
+        <h2>Nível da encosta</h2>
+        <div class="nivel">
+          <div id="cor" class="cor"></div>
+          <div>
+            <div id="nome" class="nome"></div>
+            <div id="dados" class="dados"></div>
+          </div>
+        </div>
+        <p id="acao" class="acao"></p>
+        <p id="motivos" class="motivos"></p>
+        <div id="sinais"></div>
+      </section>
+
+      <section class="cartao">
+        <h2>Furo instrumentado · deslocamento por profundidade</h2>
+        <canvas id="furo"></canvas>
+        <div class="legenda"><span style="--c:#d9342b">faixa onde a encosta escorrega neste cenário</span></div>
+      </section>
+
+      <section class="cartao inteiro">
+        <h2>120 dias de estação chuvosa</h2>
+        <div id="series" class="series">
+          <canvas id="faixa"></canvas>
+          <div class="serie"><div class="rotulo">Chuva acumulada em 72 h (mm)</div><canvas id="s-chuva"></canvas></div>
+          <div class="serie"><div class="rotulo">Água acima do nível seco (m)</div><canvas id="s-agua"></canvas></div>
+          <div class="serie"><div class="rotulo">Movimento (mm por dia)</div><canvas id="s-mov"></canvas></div>
+        </div>
+        <div id="legenda" class="legenda"></div>
+      </section>
+
+      <section class="cartao inteiro">
+        <h2>Registro de mudanças de nível</h2>
+        <ol id="eventos" class="eventos"></ol>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <div class="largura">Os dados são gerados por um simulador simples e os limites são ilustrativos. Nada aqui descreve uma encosta real.</div>
+  </footer>
+  <script type="module" src="../src/painel.js"></script>
+</body>
+</html>
