@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sense · painel de alerta de encostas (demonstração)</title>
   <meta name="description" content="Demonstração do painel do Sense: cinco níveis de alerta para uma encosta instrumentada, com dados simulados.">
-  <link rel="stylesheet" href="../estilo.css?v=8">
+  <link rel="stylesheet" href="../estilo.css?v=9">
 </head>
 <body>
   <header class="topo">
@@ -15,10 +15,12 @@
     </div>
   </header>
   <main class="largura">
+    <div class="so-impressao"><h1>Sense · laudo de situação da encosta</h1><p id="cabecalho-laudo"></p></div>
     <div class="controles">
       <label for="cenario">Cenário</label>
       <select id="cenario"></select>
       <button id="tocar" class="principal" type="button">Reproduzir</button>
+      <button id="relatorio" type="button" title="Abre a impressão do navegador. Escolha Salvar como PDF.">Relatório PDF</button>
       <input id="tempo" type="range" min="0" value="0" step="1" aria-label="Momento da simulação">
       <span id="relogio" class="relogio"></span>
     </div>
@@ -37,6 +39,7 @@
         <p id="acao" class="acao"></p>
         <p id="motivos" class="motivos"></p>
         <p id="ia" class="motivos ia"></p>
+        <p id="aviso" class="aviso" hidden></p>
         <div id="sinais"></div>
       </section>
 
@@ -57,6 +60,15 @@
             <button type="button" data-vista="corte">Corte</button>
             <button type="button" data-vista="planta">Planta</button>
             <button type="button" data-tour>Tour</button>
+          </div>
+          <div class="hud hud-camadas" role="group" aria-label="Camadas da cena">
+            <b>Camadas</b>
+            <label><input type="checkbox" data-camada="geologia" checked> Geologia</label>
+            <label><input type="checkbox" data-camada="instrumentacao" checked> Instrumentação</label>
+            <label><input type="checkbox" data-camada="drenagem" checked> Drenagem</label>
+            <label><input type="checkbox" data-camada="rodovia" checked> Rodovia</label>
+            <label><input type="checkbox" data-camada="agua" checked> Água</label>
+            <label><input type="checkbox" data-camada="vegetacao" checked> Vegetação</label>
           </div>
           <div class="hud hud-escala">
             <span>Deslocamento medido (mm)</span>
@@ -85,6 +97,14 @@
         <div class="legenda"><span style="--c:#d9342b">faixa onde a encosta escorrega neste cenário</span></div>
       </section>
 
+      <section class="cartao" id="cartao-ficha">
+        <h2 id="titulo-ficha">Ficha técnica · Furo F1</h2>
+        <dl class="ficha" id="ficha"></dl>
+        <h2 style="margin-top:16px">Quantitativos da instrumentação</h2>
+        <dl class="ficha" id="quantitativos"></dl>
+        <p class="nota" id="nota-ficha">Ficha e quantitativos ilustrativos, tirados do modelo 3D. Datas de instalação e bateria são fictícias. Clique num furo ou no gateway na encosta 3D para trocar a ficha.</p>
+      </section>
+
       <section class="cartao">
         <h2>Registro de mudanças de nível</h2>
         <ol id="eventos" class="eventos"></ol>
@@ -94,6 +114,6 @@
   <footer>
     <div class="largura">Os dados são gerados por um simulador simples e os limites são ilustrativos. Nada aqui descreve uma encosta real.</div>
   </footer>
-  <script type="module" src="../src/painel.js?v=8"></script>
+  <script type="module" src="../src/painel.js?v=9"></script>
 </body>
 </html>

@@ -136,6 +136,9 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   container.appendChild(renderer.domElement);
   const cena = new THREE.Scene();
+  // Camadas: tudo o que foi criado desde a última chamada entra na camada dada.
+  const CAMADAS_CENA = { base: 0, geologia: 1, instrumentacao: 2, drenagem: 3, rodovia: 4, agua: 5, vegetacao: 6 };
+  const marcar = (nome) => { for (const o of cena.children) if (o.userData.camada === undefined) o.userData.camada = nome; };
   const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 900);
   const VISTAS = {
     perspectiva: { pos: [78, 72, 150], alvo: [0, 10, -22] },
@@ -230,6 +233,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   ceu.renderOrder = -1;
   cena.add(ceu);
 
+  marcar("base");
   // Rodovia no corte ao pé da encosta.
   const yEstrada = perfil(38) + 0.12;
   const pista = new THREE.Mesh(new THREE.PlaneGeometry(9, -Z0), liso(0x2b3035));
@@ -269,6 +273,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   });
   let interditada = false;
 
+  marcar("rodovia");
   // Corte geológico na frente (plano z = 0), com camadas por profundidade.
   const noCorte = (s, y) => [X0 + (X1 - X0) * s, y, 0];
   const xs = (s) => X0 + (X1 - X0) * s;
@@ -279,12 +284,14 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     if (de > 0) cena.add(linha(Array.from({ length: 161 }, (_, i) => new THREE.Vector3(...noCorte(i / 160, camada(de)(i / 160) ), ).setZ(0.05)), 0x2a2622));
   }
   cena.add(linha(Array.from({ length: 161 }, (_, i) => new THREE.Vector3(xs(i / 160), noEixo(xs(i / 160)), 0.06)), 0xe6efe9));
+  marcar("geologia");
   // Laterais e fundo do bloco.
   for (const x of [X0, X1]) {
     cena.add(new THREE.Mesh(faixa(60, (s, y) => [x, y, Z0 * (1 - s)], (s) => terreno(x, Z0 * (1 - s)), () => BASE), liso(0x3a3d41)));
   }
   cena.add(new THREE.Mesh(faixa(100, (s, y) => [xs(s), y, Z0], (s) => terreno(xs(s), Z0), () => BASE), liso(0x33363a)));
 
+  marcar("base");
   // Massa que escorrega, vista no corte, e superfície de ruptura.
   const noEscorregamento = (s, y) => [XA + (XB - XA) * s, y, 0.1];
   const xe = (s) => XA + (XB - XA) * s;
@@ -293,12 +300,14 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   cena.add(massa);
   cena.add(linha(Array.from({ length: 81 }, (_, i) => new THREE.Vector3(xe(i / 80), ruptura(xe(i / 80)), 0.22)), 0xff5a4a, true));
 
+  marcar("geologia");
   // Água no solo: preenchimento translúcido e linha do nível.
   const mAgua = liso(0x2f8fe0, { transparent: true, opacity: 0.24, depthWrite: false });
   const agua = new THREE.Mesh(new THREE.BufferGeometry(), mAgua);
   cena.add(agua);
   let linhaAgua = null;
 
+  marcar("agua");
   // Furo, nós e caixa de comunicação.
   const topoFuro = noEixo(X_FURO);
   const escala = (topoFuro - ruptura(X_FURO)) / zonaRuptura;
@@ -364,6 +373,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   const pe = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.2, 6), liso(0xcfd8dc)); pe.position.y = 1.6;
   const copo = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.7, 2.0, 14), liso(0xf2f6f7)); copo.position.y = 4.1;
   pluv.add(pe, copo); pluv.position.copy(PLUV); cena.add(pluv);
+  marcar("instrumentacao");
   const luzes = [[33, -8], [43, Z0 + 8]].map(([x, z]) => {
     const g = new THREE.Group();
     const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 5, 6), liso(0x9aa5ab)); haste.position.y = 2.5;
@@ -373,6 +383,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     return luz;
   });
 
+  marcar("rodovia");
   // Vegetação, pedras e obras de apoio (ilustração).
   const ocupado = (x, z) => naEstrada(x) > 0.01 || (x > 27 && x < 49) || peso(x, z) > 0.04
     || Math.hypot(x - GW.x, z - GW.z) < 6 || Math.hypot(x - PLUV.x, z - PLUV.z) < 5
@@ -416,10 +427,12 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   mudo.rotation.set(0, 0, 0);
   cena.add(pedras);
 
+  marcar("vegetacao");
   // Pé do corte: muro de contenção, canaleta, defensas e placa de aviso.
   const caixaEm = (lx, ly, lz, cor, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), liso(cor)); m.position.set(x, y, z); cena.add(m); return m; };
   caixaEm(0.5, 1.7, -Z0 - 1, 0xb5b3a8, 31.6, yEstrada + 0.85, Z0 / 2);
   caixaEm(0.9, 0.06, -Z0 - 1, 0x7f8a8f, 32.6, yEstrada + 0.04, Z0 / 2);
+  marcar("drenagem");
   for (const x of [33.25, 42.75]) {
     caixaEm(0.12, 0.34, -Z0 - 2, 0xc9d0d4, x, yEstrada + 0.72, Z0 / 2);
     for (let z = Z0 + 3; z < -1; z += 4) caixaEm(0.14, 0.75, 0.14, 0x8f989d, x, yEstrada + 0.38, z);
@@ -427,12 +440,14 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   caixaEm(0.12, 3.2, 0.12, 0x9aa5ab, 43.6, yEstrada + 1.6, -14);
   const placa = caixaEm(0.1, 1.5, 1.5, 0xf2c230, 43.6, yEstrada + 3.4, -14); placa.rotation.x = Math.PI / 4;
 
+  marcar("rodovia");
   // Poças na pista quando chove.
   const pocas = [[36, -12, 1.6], [40.4, -27, 2.1], [35.6, -41, 1.3], [39.6, -55, 1.9], [37.6, -63, 1.2]].map(([x, z, r]) => {
     const m = new THREE.Mesh(new THREE.CircleGeometry(r, 18), liso(0x6fb4ea, { transparent: true, opacity: 0.38, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.scale.set(1, 1.7, 1); m.position.set(x, yEstrada + 0.07, z); m.visible = false; cena.add(m); return m;
   });
 
+  marcar("agua");
   // Viatura de inspeção, que aparece a partir do nível Alerta.
   const viatura = new THREE.Group();
   const vCorpo = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.1, 4.4), liso(0xf4f6f7)); vCorpo.position.y = 0.9;
@@ -443,6 +458,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   viatura.position.set(44.2, yEstrada + 0.05, -24); viatura.visible = false;
   cena.add(viatura);
 
+  marcar("rodovia");
   // Trincas na crista do escorregamento, que abrem com o movimento.
   const mTrinca = new THREE.LineBasicMaterial({ color: 0x120c08, transparent: true, opacity: 0 });
   const trincas = new THREE.Group();
@@ -458,6 +474,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   }
   cena.add(trincas);
 
+  marcar("geologia");
   // Prismas de topografia sobre a massa e piezômetro no corte.
   const prismas = [[-10, -6], [-2, -16], [8, -6], [10, -20], [18, -8], [0, -24]].map(([x, z]) => {
     const g = new THREE.Group();
@@ -476,6 +493,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   const camLente = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.3), liso(0x111417)); camLente.position.set(1.35, 9.4, 1.35); camLente.rotation.y = -0.6; gateway.add(camLente);
   let relogio = 0, raio = 0, chuvaForte = false;
 
+  marcar("instrumentacao");
   // Vetores de movimento sobre a massa.
   const setas = [];
   for (const [fx, fz] of [[0.2, -4], [0.2, -15], [0.4, -3], [0.4, -12], [0.4, -20], [0.6, -4], [0.6, -13], [0.6, -21], [0.8, -5], [0.8, -13]]) {
@@ -489,6 +507,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     cena.add(s); setas.push(s);
   }
 
+  marcar("geologia");
   // Grade de referência e chuva.
   const grade = new THREE.GridHelper(400, 40, 0x2c4a52, 0x1b2c33);
   grade.position.y = BASE - 0.1;
@@ -504,6 +523,17 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   const chuva = new THREE.LineSegments(gChuva, new THREE.LineBasicMaterial({ color: 0xa9d4ff, transparent: true, opacity: 0.42 }));
   chuva.visible = false;
   cena.add(chuva);
+
+  marcar("base");
+  for (const o of cena.children) o.traverse((f) => f.layers.set(CAMADAS_CENA[o.userData.camada] ?? 0));
+  for (const n of Object.values(CAMADAS_CENA)) camera.layers.enable(n);
+  const CAMADA_DO_ROTULO = { "Superfície de ruptura": "geologia", Rodovia: "rodovia", Solo: "geologia", "Saprólito": "geologia", "Rocha alterada": "geologia", "Rocha sã": "geologia", "Nível d'água": "agua" };
+  const ligadas = Object.fromEntries(Object.keys(CAMADAS_CENA).map((k) => [k, true]));
+  function alternarCamada(nome, ligar) {
+    if (!(nome in CAMADAS_CENA) || nome === "base") return;
+    ligadas[nome] = ligar;
+    if (ligar) camera.layers.enable(CAMADAS_CENA[nome]); else camera.layers.disable(CAMADAS_CENA[nome]);
+  }
 
   // Rótulos em HTML presos a pontos da cena.
   const rotulos = [
@@ -523,7 +553,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     const e = document.createElement("div");
     e.className = "rotulo3d"; e.textContent = texto;
     container.appendChild(e);
-    return { e, ponto, texto };
+    return { e, ponto, texto, camada: CAMADA_DO_ROTULO[texto] ?? "instrumentacao" };
   });
   const rotuloAgua = rotulos[rotulos.length - 1];
   // Rótulos dos furos: mostram a leitura e podem ser clicados.
@@ -531,7 +561,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     const e = document.createElement("div");
     e.className = "rotulo3d";
     container.appendChild(e);
-    const r = { e, ponto: new THREE.Vector3(f.x, f.y + 8, f.z), texto: f.nome };
+    const r = { e, ponto: new THREE.Vector3(f.x, f.y + 8, f.z), texto: f.nome, camada: "instrumentacao" };
     rotulos.push(r);
     return r;
   })];
@@ -546,6 +576,18 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     r.e.addEventListener("click", () => escolher(i));
   });
   rotulosFuro[0].e.classList.add("ativo");
+  const rotuloGw = rotulos.find((r) => r.texto.startsWith("Gateway"));
+  rotuloGw.e.classList.add("furo");
+  rotuloGw.e.title = "Ver a ficha do gateway";
+  rotuloGw.e.addEventListener("click", () => {
+    rotulosFuro.forEach((r) => r.e.classList.remove("ativo"));
+    aoEscolherFuro?.({ nome: "Gateway", fator: furos[escolhido].w, gateway: true });
+  });
+  const quantitativos = {
+    furos: furos.length, metrosDeFuro: furos.length * Math.ceil(nos[nos.length - 1]), nos: furos.length * nos.length,
+    cabo_m: Math.round(enlaces.slice(0, furos.length).reduce((a, c) => a + c.getLength(), 0)),
+    prismas: prismas.length, pluviometros: 1, piezometros: 1, gateways: 1, semaforos: luzes.length,
+  };
 
   let sujo = false, ultimaAgua = 0.5, animacao = null;
   const v3 = new THREE.Vector3();
@@ -587,6 +629,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     agua.geometry = faixa(160, (s, y) => [xs(s), y, 0.16], yAgua, () => BASE);
     if (linhaAgua) { cena.remove(linhaAgua); linhaAgua.geometry.dispose(); }
     linhaAgua = linha(Array.from({ length: 161 }, (_, i) => new THREE.Vector3(xs(i / 160), yAgua(i / 160), 0.2)), 0x66c2ff);
+    linhaAgua.layers.set(CAMADAS_CENA.agua);
     cena.add(linhaAgua);
     rotuloAgua.ponto.set(-36, yAgua((-36 - X0) / (X1 - X0)) + 1.6, 0.3);
 
@@ -706,7 +749,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     const w = container.clientWidth, h = container.clientHeight;
     for (const r of rotulos) {
       v3.copy(r.ponto).project(camera);
-      const visivel = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
+      const visivel = ligadas[r.camada] && v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
       r.e.style.display = visivel ? "" : "none";
       if (visivel) r.e.style.transform = `translate(-50%, -50%) translate(${((v3.x + 1) / 2) * w}px, ${((1 - v3.y) / 2) * h}px)`;
     }
@@ -719,5 +762,5 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     setTimeout(() => { controles.autoRotate = true; }, 3 * 3400 + 1800);
   }
 
-  return { atualizar, irPara, tour };
+  return { atualizar, irPara, tour, alternarCamada, quantitativos };
 }

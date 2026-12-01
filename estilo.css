@@ -160,3 +160,25 @@ html.escuro header.topo { background: #0e161a; }
 .motivos.ia { margin-top: 8px; padding: 8px 10px; border-left: 3px solid #2fd6a3; background: rgba(47, 214, 163, 0.08); border-radius: 0 6px 6px 0; font-size: 0.9rem; }
 .tabela-modelo { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
 .tabela-modelo th, .tabela-modelo td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--grade, #d8dcd8); }
+
+.hud-camadas { right: 10px; top: 52px; display: flex; flex-direction: column; gap: 3px; pointer-events: auto; font-size: 11.5px; }
+.hud-camadas b { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: #8fa3aa; }
+.hud-camadas label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.hud-camadas input { accent-color: #2fd6a3; margin: 0; }
+.aviso { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid #ef8a17; background: rgba(239, 138, 23, 0.10); border-radius: 0 6px 6px 0; font-size: 0.9rem; }
+.ficha { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 0; }
+.ficha dt { color: var(--suave); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.ficha dd { margin: 0; font-weight: 600; font-size: 0.95rem; }
+.so-impressao { display: none; }
+@media (max-width: 800px) { .hud-camadas { display: none; } }
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .so-impressao { display: block; margin-bottom: 8px; }
+  .so-impressao h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  .controles, #descricao, #cartao3d, footer, header .selo { display: none !important; }
+  .grade { display: block !important; }
+  .grade > .cartao { margin-bottom: 8px; break-inside: avoid; }
+  .grade > .cartao:nth-of-type(n + 4) { display: none !important; }
+  #furo { max-height: 230px; }
+  body { font-size: 12px; }
+}

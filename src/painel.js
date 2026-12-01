@@ -113,6 +113,29 @@ function desenharFaixa() {
   c.globalAlpha = 1;
 }
 
+// Ficha técnica do furo ou do gateway escolhido. Datas e bateria são fictícias.
+let fichaAtiva = { nome: "F1", fator: 1 };
+const FICHAS = { F1: ["12/08/2026", 96], F2: ["13/08/2026", 94], F3: ["13/08/2026", 91], F4: ["14/08/2026", 97], F5: ["14/08/2026", 93] };
+function desenharFicha() {
+  if (!sim || !$("ficha")) return;
+  const s = linha[t].sinais, rompeu = sim.horaRuptura !== null && t > sim.horaRuptura;
+  const ultimo = rompeu || s.nValidos === 0 ? "sem dado agora" : rotuloTempo(t);
+  let itens;
+  if (fichaAtiva.gateway) {
+    $("titulo-ficha").textContent = "Ficha técnica · Gateway";
+    itens = [["Identificação", "GW-01"], ["Função", "recebe os 5 furos e envia para a nuvem"], ["Energia", "painel solar e bateria (87%, fictício)"],
+      ["Instalação", "11/08/2026 (data fictícia)"], ["Furos ligados", "F1 a F5"], ["Último envio", ultimo]];
+  } else {
+    const [data, bateria] = FICHAS[fichaAtiva.nome] ?? FICHAS.F1;
+    const topo = perfil(sim, t).find((v) => !Number.isNaN(v));
+    $("titulo-ficha").textContent = `Ficha técnica · Furo ${fichaAtiva.nome}`;
+    itens = [["Identificação", `${fichaAtiva.nome} · furo instrumentado`], ["Profundidade", `${FURO.comprimento_m} m`], ["Nós de medida", `${sim.nos.length}, um a cada metro`],
+      ["Instalação", `${data} (data fictícia)`], ["Bateria", `${bateria}% (fictício)`], ["Fator de posição", num(fichaAtiva.fator, 2)],
+      ["Deslocamento no topo", topo === undefined ? "sem dado" : `${num(topo * fichaAtiva.fator)} mm`], ["Último dado", ultimo]];
+  }
+  $("ficha").innerHTML = itens.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+}
+
 function desenharFuro() {
   const { c, largura, altura } = preparar(el.furo, 300);
   const p = perfil(sim, t).map((v) => v * furoAtivo.fator);
@@ -180,6 +203,16 @@ function desenhar() {
   if (sim.horaRuptura !== null && t > sim.horaRuptura) {
     el.motivos.textContent = "A encosta rompeu e cortou a corrente de sensores. O nível fica no último valor medido.";
   }
+  // Aviso simulado: quem seria avisado quando o nível chegou a Alerta ou Alarme.
+  const ultimoAviso = lista.filter((e) => e.t <= t && e.para !== null && e.para >= 3).pop();
+  const avisoEl = $("aviso");
+  avisoEl.hidden = !(ultimoAviso && agora.nivel !== null && agora.nivel >= 3);
+  if (!avisoEl.hidden) {
+    const alarme = agora.nivel >= 4;
+    avisoEl.textContent = `✉ Mensagem simulada em ${rotuloTempo(ultimoAviso.t)}: ${alarme ? "responsável pela interdição e Defesa Civil avisados do Alarme" : "engenheiro responsável e equipe de vistoria avisados do Alerta"}. Nada é enviado de verdade nesta demonstração.`;
+  }
+  $("cabecalho-laudo").textContent = `Cenário: ${sim.cenario.nome}. Momento: ${rotuloTempo(t)}. Dados simulados, laudo ilustrativo.`;
+  desenharFicha();
   // Segunda opinião do modelo estatístico. Ele aconselha, o nível acima vem das regras.
   const ia = sim.horaRuptura !== null && t > sim.horaRuptura ? null : prever(PESOS, s);
   $("ia").textContent = ia === null
@@ -259,6 +292,7 @@ el.tempo.max = N_HORAS - 1;
 el.legenda.innerHTML = [...NIVEIS, SEM_NIVEL].map((n) => `<span style="--c:${n.cor}">${n.nome}</span>`).join("");
 el.cenario.addEventListener("change", () => { alternar(false); carregar(); });
 el.tocar.addEventListener("click", () => alternar());
+$("relatorio").addEventListener("click", () => { alternar(false); window.print(); });
 el.tempo.addEventListener("input", () => { if (pararEm !== null) alternar(false); t = Number(el.tempo.value); desenhar(); });
 let arrastando = false;
 el.series.addEventListener("pointerdown", (ev) => { arrastando = true; t = tempoDoPonteiro(ev); el.tempo.value = t; desenhar(); });
@@ -269,11 +303,14 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", des
 carregar();
 
 // A cena 3D é carregada à parte. Se o navegador não tiver WebGL, o painel segue sem ela.
-import("./cena3d.js?v=8")
+import("./cena3d.js?v=9")
   .then(({ criarCena, EXAGERO, RAMPA }) => {
     cena = criarCena($("cena3d"), {
       nos: sim.nos, zonaRuptura: FURO.zonaRuptura_m,
       aoEscolherFuro: (f) => {
+        fichaAtiva = f;
+        desenharFicha();
+        if (f.gateway) return;
         furoAtivo = f;
         $("titulo-furo").textContent = `Furo ${f.nome} · deslocamento por profundidade`;
         $("nota-furo").textContent = f.nome === "F1"
@@ -282,6 +319,14 @@ import("./cena3d.js?v=8")
         desenharFuro();
       },
     });
+    for (const c of document.querySelectorAll("[data-camada]")) c.addEventListener("change", () => cena.alternarCamada(c.dataset.camada, c.checked));
+    const q = cena.quantitativos;
+    $("quantitativos").innerHTML = [
+      ["Furos instrumentados", `${q.furos}`], ["Metros de furo", `${q.metrosDeFuro} m`], ["Nós de medida", `${q.nos}`],
+      ["Cabo até o gateway", `${q.cabo_m} m`], ["Gateway", `${q.gateways}`], ["Pluviômetro", `${q.pluviometros}`],
+      ["Piezômetro", `${q.piezometros}`], ["Prismas de topografia", `${q.prismas}`], ["Semáforos", `${q.semaforos}`],
+    ].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+    desenharFicha();
     $("exagero").textContent = EXAGERO;
     $("rampa").style.background = `linear-gradient(90deg, ${RAMPA.join(", ")})`;
     for (const b of document.querySelectorAll("[data-vista]")) b.addEventListener("click", () => cena.irPara(b.dataset.vista));
