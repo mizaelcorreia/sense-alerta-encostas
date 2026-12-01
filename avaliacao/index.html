@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sense · avaliação em estações simuladas</title>
   <meta name="description" content="Comparação entre os níveis do Sense e um alerta só de chuva em centenas de estações chuvosas simuladas.">
-  <link rel="stylesheet" href="../estilo.css">
+  <link rel="stylesheet" href="../estilo.css?v=8">
 </head>
 <body>
   <header class="topo">
@@ -44,6 +44,15 @@
     </section>
 
     <section class="secao">
+      <h2 class="titulo">Regras contra um modelo de IA</h2>
+      <div class="cartao">
+        <p id="modelo-resumo"></p>
+        <table class="tabela-modelo" id="modelo-tabela"></table>
+        <p>O modelo é uma regressão logística treinada de verdade, com treino e teste separados por estação. Ele avisa mais cedo, mas com mais avisos falsos. Por isso ele aconselha e as regras decidem. Detalhes em <a href="https://github.com/mizaelcorreia/sense-alerta-encostas/blob/main/docs/modelo.md">docs/modelo.md</a>.</p>
+      </div>
+    </section>
+
+    <section class="secao">
       <h2 class="titulo">O que isto prova e o que não prova</h2>
       <div class="cartao">
         <p>As regras foram ajustadas no mesmo simulador em que são avaliadas. O resultado mostra que a lógica é coerente: olhar o movimento dentro da encosta separa a chuva que rompe da chuva que só molha. Ele não substitui a validação em uma encosta real, que é o próximo passo do projeto. O método completo está em <a href="https://github.com/mizaelcorreia/sense-alerta-encostas/blob/main/docs/avaliacao.md">docs/avaliacao.md</a>.</p>
@@ -51,6 +60,6 @@
     </section>
   </main>
   <footer><div class="largura"><a href="../demo/">Abrir a demonstração</a> · <a href="../">Página do projeto</a></div></footer>
-  <script type="module" src="../src/avaliacao-pagina.js"></script>
+  <script type="module" src="../src/avaliacao-pagina.js?v=8"></script>
 </body>
 </html>

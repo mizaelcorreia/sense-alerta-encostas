@@ -1,0 +1,68 @@
+{
+  "treino": {
+    "primeira": 1001,
+    "n": 400,
+    "rupturas": 17,
+    "amostras": 187152,
+    "positivas": 680
+  },
+  "teste": {
+    "primeira": 1,
+    "n": 300,
+    "rupturas": 19
+  },
+  "corte": 0.95,
+  "janela_dias": 10,
+  "antecedenciaMinima_h": 24,
+  "pesos": [
+    {
+      "nome": "chuva em 72 h",
+      "peso": 1.0792901243718371
+    },
+    {
+      "nome": "água no solo",
+      "peso": -0.7853476141996495
+    },
+    {
+      "nome": "velocidade do movimento",
+      "peso": 0.8061092793352417
+    },
+    {
+      "nome": "aceleração do movimento",
+      "peso": -0.18998694409730765
+    },
+    {
+      "nome": "movimento junto com água alta",
+      "peso": 0.040007544150407595
+    }
+  ],
+  "linhas": [
+    {
+      "id": "alarme",
+      "nome": "Regras (nível Alarme)",
+      "rupturas": 19,
+      "avisadas": 18,
+      "falsos": 7,
+      "falsosPorEstacao": 0.023333333333333334,
+      "antecedenciaMediana_dias": 3.7916666666666665
+    },
+    {
+      "id": "modelo",
+      "nome": "Modelo (índice de 95 ou mais)",
+      "rupturas": 19,
+      "avisadas": 18,
+      "falsos": 20,
+      "falsosPorEstacao": 0.06666666666666667,
+      "antecedenciaMediana_dias": 5.020833333333333
+    },
+    {
+      "id": "juntos",
+      "nome": "Regras ou modelo",
+      "rupturas": 19,
+      "avisadas": 18,
+      "falsos": 23,
+      "falsosPorEstacao": 0.07666666666666666,
+      "antecedenciaMediana_dias": 5.020833333333333
+    }
+  ]
+}

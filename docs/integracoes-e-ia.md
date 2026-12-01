@@ -4,7 +4,7 @@ Este documento separa três coisas, para ninguém confundir plano com produto: o
 
 ## O que este repositório faz hoje
 
-Tudo o que roda aqui usa dados gerados pelo simulador do próprio projeto. Não há conexão com nenhuma fonte externa e não há modelo de aprendizado de máquina no código. O nível de alerta sai de regras fixas e explicáveis, descritas em [niveis.md](niveis.md).
+Tudo o que roda aqui usa dados gerados pelo simulador do próprio projeto. Não há conexão com nenhuma fonte externa. O nível de alerta sai de regras fixas e explicáveis, descritas em [niveis.md](niveis.md). Há um modelo de apoio, uma regressão logística treinada e testada em estações simuladas separadas, descrito em [modelo.md](modelo.md). Ele aparece no painel como segunda opinião e não muda o nível.
 
 ## Já testado fora deste repositório
 
@@ -34,9 +34,9 @@ Nenhuma destas está implementada. A ordem é a de prioridade.
 
 ## Roteiro de IA em oito pontos
 
-Princípio: a IA aconselha, as regras e as pessoas decidem. O nível de alerta continua saindo de regras que qualquer operador consegue conferir. Nada desta lista está no código hoje.
+Princípio: a IA aconselha, as regras e as pessoas decidem. O nível de alerta continua saindo de regras que qualquer operador consegue conferir. Só o ponto 1 tem uma primeira versão no código. Os outros estão planejados.
 
-1. **Modelo contra regras.** Treinar um modelo com o histórico e comparar com as regras, na mesma avaliação em massa que já existe aqui. Só entra se ganhar em antecedência sem aumentar os avisos falsos.
+1. **Modelo contra regras (primeira versão feita).** Uma regressão logística já é treinada e comparada com as regras nas mesmas estações de teste ([modelo.md](modelo.md)). Ela avisa mais cedo, com mais avisos falsos, então fica como conselho. O próximo passo é um modelo que ganhe em antecedência sem aumentar os avisos falsos.
 2. **Previsão de dias até a ruptura.** Estimar o prazo a partir da aceleração do movimento, com faixa de incerteza.
 3. **Detector de sensor com defeito.** Separar sensor travado, com deriva ou com ruído de movimento real da encosta.
 4. **Explicação do alerta.** Dizer em uma frase quais sinais pesaram e o que mudou desde o nível anterior.

@@ -1,6 +1,8 @@
 // Painel do demonstrador: lê a simulação, aplica as regras e desenha tudo.
 import { simular, CENARIOS, N_HORAS, FURO, perfil } from "./simulador.js";
 import { linhaDoTempo, eventos, NIVEIS, SEM_NIVEL, LIMITES, ESTADOS } from "./alerta.js";
+import { prever } from "./modelo.js";
+import { PESOS, CORTE } from "./modelo-pesos.js";
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -178,6 +180,11 @@ function desenhar() {
   if (sim.horaRuptura !== null && t > sim.horaRuptura) {
     el.motivos.textContent = "A encosta rompeu e cortou a corrente de sensores. O nível fica no último valor medido.";
   }
+  // Segunda opinião do modelo estatístico. Ele aconselha, o nível acima vem das regras.
+  const ia = sim.horaRuptura !== null && t > sim.horaRuptura ? null : prever(PESOS, s);
+  $("ia").textContent = ia === null
+    ? "Modelo de apoio (IA): sem dado para avaliar."
+    : `Modelo de apoio (IA): índice de risco ${Math.round(ia.p * 100)} de 100${ia.p >= CORTE ? ", acima do corte" : ""}. Pesou mais: ${ia.principal.nome}. O modelo aconselha, o nível vem das regras.`;
   const L = LIMITES;
   el.sinais.innerHTML =
     medidor("Chuva em 72 h", s.chuva72, "mm", [L.chuva72_mm.baixo, L.chuva72_mm.alto], 260, 0) +
@@ -262,7 +269,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", des
 carregar();
 
 // A cena 3D é carregada à parte. Se o navegador não tiver WebGL, o painel segue sem ela.
-import("./cena3d.js?v=7")
+import("./cena3d.js?v=8")
   .then(({ criarCena, EXAGERO, RAMPA }) => {
     cena = criarCena($("cena3d"), {
       nos: sim.nos, zonaRuptura: FURO.zonaRuptura_m,

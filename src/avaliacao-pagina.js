@@ -56,3 +56,13 @@ fetch("../docs/avaliacao.json")
   .then((r) => r.json())
   .then((r) => { gravado = r; mostrar(r, "Resultado gravado"); })
   .catch(() => { $("resumo").textContent = "Não foi possível ler o resultado gravado. Use o botão para rodar agora."; });
+
+// Comparação das regras com o modelo de apoio, gravada por scripts/treinar.js.
+fetch("../docs/modelo.json")
+  .then((r) => r.json())
+  .then((m) => {
+    $("modelo-resumo").textContent = `Treino em ${m.treino.n} estações (${m.treino.rupturas} com ruptura). Teste em ${m.teste.n} estações que o modelo nunca viu (${m.teste.rupturas} com ruptura).`;
+    $("modelo-tabela").innerHTML = "<tr><th>Quem avisa</th><th>Rupturas avisadas</th><th>Antecedência mediana</th><th>Avisos falsos</th></tr>"
+      + m.linhas.map((l) => `<tr><td>${l.nome}</td><td>${l.avisadas} de ${l.rupturas}</td><td>${br(l.antecedenciaMediana_dias)} dias</td><td>${l.falsos}</td></tr>`).join("");
+  })
+  .catch(() => { $("modelo-resumo").textContent = "Comparação com o modelo indisponível."; });
