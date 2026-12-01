@@ -206,15 +206,23 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   // Céu: cúpula com horizonte enevoado e brilho do sol.
   const mCeu = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { uSol: { value: SOL }, uChuva: { value: 0 } },
+    uniforms: { uSol: { value: SOL }, uChuva: { value: 0 }, uTempo: { value: 0 }, uRaio: { value: 0 } },
     vertexShader: "varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform vec3 uSol; uniform float uChuva; varying vec3 vD;
+    fragmentShader: `uniform vec3 uSol; uniform float uChuva; uniform float uTempo; uniform float uRaio; varying vec3 vD;
+      float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }
+      float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int k = 0; k < 4; k++) { s += a * n2(p); p *= 2.03; a *= 0.5; } return s; }
       void main() {
         vec3 d = normalize(vD);
         vec3 zenite = vec3(0.03, 0.08, 0.14), horizonte = vec3(0.24, 0.35, 0.40), chao = vec3(0.03, 0.05, 0.06);
         vec3 cor = d.y > 0.0 ? mix(horizonte, zenite, pow(d.y, 0.42)) : mix(horizonte, chao, smoothstep(0.0, -0.45, d.y));
         cor += vec3(0.42, 0.34, 0.20) * pow(max(dot(d, uSol), 0.0), 18.0) * (1.0 - uChuva);
         cor = mix(cor, vec3(0.13, 0.17, 0.20), 0.65 * uChuva * smoothstep(-0.05, 0.3, d.y));
+        vec2 uv = d.xz / (abs(d.y) + 0.22) * 1.3 + vec2(uTempo * 0.006, 0.0);
+        float nuvem = smoothstep(0.50 - 0.18 * uChuva, 0.80, fbm(uv)) * smoothstep(0.02, 0.22, d.y);
+        cor = mix(cor, mix(vec3(0.42, 0.50, 0.55), vec3(0.20, 0.24, 0.28), uChuva), nuvem * (0.40 + 0.45 * uChuva));
+        cor += vec3(0.55, 0.60, 0.72) * uRaio * smoothstep(-0.1, 0.5, d.y);
         gl_FragColor = vec4(cor, 1.0);
       }`,
   });
@@ -365,6 +373,109 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     return luz;
   });
 
+  // Vegetação, pedras e obras de apoio (ilustração).
+  const ocupado = (x, z) => naEstrada(x) > 0.01 || (x > 27 && x < 49) || peso(x, z) > 0.04
+    || Math.hypot(x - GW.x, z - GW.z) < 6 || Math.hypot(x - PLUV.x, z - PLUV.z) < 5
+    || extras.some((f) => Math.hypot(x - f.x, z - f.z) < 5);
+  const semente = (i, k) => acaso(i * 3.17 + k * 19.3, i * 1.37 + k * 7.7);
+  const locais = [];
+  for (let i = 0; i < 420 && locais.length < 170; i++) {
+    const x = X0 + 3 + semente(i, 1) * (X1 - X0 - 6), z = Z0 + 3 + semente(i, 2) * (-Z0 - 8);
+    if (ocupado(x, z) || relevo(x * 1.7 + 30, z * 1.7) < -0.12) continue;
+    locais.push([x, z, semente(i, 3), semente(i, 4)]);
+  }
+  const mudo = new THREE.Object3D(), tinta = new THREE.Color();
+  const nArv = Math.round(locais.length * 0.62);
+  const copas = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), new THREE.MeshBasicMaterial(), nArv);
+  const copas2 = new THREE.InstancedMesh(new THREE.ConeGeometry(1, 1, 7), new THREE.MeshBasicMaterial(), nArv);
+  const troncos = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.3, 1, 5), new THREE.MeshBasicMaterial({ color: 0x4a3524 }), nArv);
+  const arbustos = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshBasicMaterial(), locais.length - nArv);
+  locais.forEach(([x, z, a, b], i) => {
+    const y = terreno(x, z);
+    if (i < nArv) {
+      const h = 4.2 + 3.4 * a, r = 1.5 + 0.9 * b;
+      mudo.position.set(x, y + 1.1, z); mudo.scale.set(1, 2.4, 1); mudo.rotation.set(0, 0, 0); mudo.updateMatrix(); troncos.setMatrixAt(i, mudo.matrix);
+      mudo.position.set(x, y + 1.8 + h / 2, z); mudo.scale.set(r, h, r); mudo.rotation.y = a * 6; mudo.updateMatrix(); copas.setMatrixAt(i, mudo.matrix);
+      copas.setColorAt(i, tinta.setRGB(0.10 + 0.07 * b, 0.26 + 0.12 * a, 0.10 + 0.04 * b));
+      mudo.position.set(x, y + 1.8 + h * 0.78, z); mudo.scale.set(r * 0.68, h * 0.62, r * 0.68); mudo.updateMatrix(); copas2.setMatrixAt(i, mudo.matrix);
+      copas2.setColorAt(i, tinta.setRGB(0.15 + 0.08 * b, 0.34 + 0.13 * a, 0.13 + 0.05 * b));
+    } else {
+      const r = 0.7 + 0.8 * a;
+      mudo.position.set(x, y + r * 0.5, z); mudo.scale.set(r * 1.3, r * 0.8, r * 1.2); mudo.rotation.y = b * 6; mudo.updateMatrix(); arbustos.setMatrixAt(i - nArv, mudo.matrix);
+      arbustos.setColorAt(i - nArv, tinta.setRGB(0.16 + 0.08 * b, 0.30 + 0.10 * a, 0.12));
+    }
+  });
+  cena.add(copas, copas2, troncos, arbustos);
+  const PEDRAS = [[22, -30], [25, -44], [20, -52], [-36, -12], [-40, -34], [8, -40], [12, -58], [52, -20], [54, -46], [-52, -56], [26, -8], [50, -62]];
+  const pedras = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshBasicMaterial(), PEDRAS.length);
+  PEDRAS.forEach(([x, z], i) => {
+    const a = semente(i, 5), r = 0.9 + 1.5 * a;
+    mudo.position.set(x, terreno(x, z) + r * 0.25, z); mudo.scale.set(r * 1.3, r * 0.8, r); mudo.rotation.set(a * 3, a * 5, 0); mudo.updateMatrix(); pedras.setMatrixAt(i, mudo.matrix);
+    pedras.setColorAt(i, tinta.setRGB(0.40 + 0.12 * a, 0.40 + 0.10 * a, 0.38 + 0.10 * a));
+  });
+  mudo.rotation.set(0, 0, 0);
+  cena.add(pedras);
+
+  // Pé do corte: muro de contenção, canaleta, defensas e placa de aviso.
+  const caixaEm = (lx, ly, lz, cor, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), liso(cor)); m.position.set(x, y, z); cena.add(m); return m; };
+  caixaEm(0.5, 1.7, -Z0 - 1, 0xb5b3a8, 31.6, yEstrada + 0.85, Z0 / 2);
+  caixaEm(0.9, 0.06, -Z0 - 1, 0x7f8a8f, 32.6, yEstrada + 0.04, Z0 / 2);
+  for (const x of [33.25, 42.75]) {
+    caixaEm(0.12, 0.34, -Z0 - 2, 0xc9d0d4, x, yEstrada + 0.72, Z0 / 2);
+    for (let z = Z0 + 3; z < -1; z += 4) caixaEm(0.14, 0.75, 0.14, 0x8f989d, x, yEstrada + 0.38, z);
+  }
+  caixaEm(0.12, 3.2, 0.12, 0x9aa5ab, 43.6, yEstrada + 1.6, -14);
+  const placa = caixaEm(0.1, 1.5, 1.5, 0xf2c230, 43.6, yEstrada + 3.4, -14); placa.rotation.x = Math.PI / 4;
+
+  // Poças na pista quando chove.
+  const pocas = [[36, -12, 1.6], [40.4, -27, 2.1], [35.6, -41, 1.3], [39.6, -55, 1.9], [37.6, -63, 1.2]].map(([x, z, r]) => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 18), liso(0x6fb4ea, { transparent: true, opacity: 0.38, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.scale.set(1, 1.7, 1); m.position.set(x, yEstrada + 0.07, z); m.visible = false; cena.add(m); return m;
+  });
+
+  // Viatura de inspeção, que aparece a partir do nível Alerta.
+  const viatura = new THREE.Group();
+  const vCorpo = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.1, 4.4), liso(0xf4f6f7)); vCorpo.position.y = 0.9;
+  const vFaixa = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.3, 4.44), liso(0xe08a1a)); vFaixa.position.y = 0.8;
+  const vTeto = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, 2.4), liso(0x20272c)); vTeto.position.set(0, 1.75, -0.2);
+  const giroflex = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.28, 0.4), new THREE.MeshBasicMaterial({ color: 0xffb020 })); giroflex.position.set(0, 2.25, -0.2);
+  viatura.add(vCorpo, vFaixa, vTeto, giroflex);
+  viatura.position.set(44.2, yEstrada + 0.05, -24); viatura.visible = false;
+  cena.add(viatura);
+
+  // Trincas na crista do escorregamento, que abrem com o movimento.
+  const mTrinca = new THREE.LineBasicMaterial({ color: 0x120c08, transparent: true, opacity: 0 });
+  const trincas = new THREE.Group();
+  const meioX = (XA + XB) / 2, semiX = (XB - XA) / 2;
+  for (const [raio, a0, a1, fase] of [[0.80, 184, 246, 0], [0.815, 184, 246, 0], [0.70, 190, 232, 2], [0.715, 190, 232, 2], [0.88, 200, 228, 5]]) {
+    const pts = [];
+    for (let a = a0; a <= a1; a += 2) {
+      const r = raio + 0.03 * Math.sin(a * 0.45 + fase), rad = (a * Math.PI) / 180;
+      const x = meioX + semiX * r * Math.cos(rad), z = RAIO_Z * r * Math.sin(rad);
+      pts.push(new THREE.Vector3(x, terreno(x, z) + 0.28, z));
+    }
+    trincas.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mTrinca));
+  }
+  cena.add(trincas);
+
+  // Prismas de topografia sobre a massa e piezômetro no corte.
+  const prismas = [[-10, -6], [-2, -16], [8, -6], [10, -20], [18, -8], [0, -24]].map(([x, z]) => {
+    const g = new THREE.Group();
+    const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 5), liso(0xe6eaec)); haste.position.y = 0.8;
+    const alvo = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), liso(0xff7a1a)); alvo.position.y = 1.9;
+    g.add(haste, alvo); g.userData = { x, y: terreno(x, z), z, w: peso(x, z) }; cena.add(g); return g;
+  });
+  const X_PIEZ = 22;
+  const piez = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 9, 8), liso(0x3aa0ff));
+  piez.position.set(X_PIEZ, noEixo(X_PIEZ) - 3.6, 0.5); cena.add(piez);
+  const tampaPiez = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.8, 1.0), liso(0x1f6fd0)); tampaPiez.position.set(X_PIEZ, noEixo(X_PIEZ) + 1.1, 0.5); cena.add(tampaPiez);
+
+  // Gateway: luz de atividade e câmera.
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), new THREE.MeshBasicMaterial({ color: 0x3dff8f })); led.position.y = 13.1; gateway.add(led);
+  const camCorpo = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 1.5), liso(0xf2f6f7)); camCorpo.position.set(0.9, 9.4, 0.7); camCorpo.rotation.y = -0.6; gateway.add(camCorpo);
+  const camLente = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.3), liso(0x111417)); camLente.position.set(1.35, 9.4, 1.35); camLente.rotation.y = -0.6; gateway.add(camLente);
+  let relogio = 0, raio = 0, chuvaForte = false;
+
   // Vetores de movimento sobre a massa.
   const setas = [];
   for (const [fx, fz] of [[0.2, -4], [0.2, -15], [0.4, -3], [0.4, -12], [0.4, -20], [0.6, -4], [0.6, -13], [0.6, -21], [0.8, -5], [0.8, -13]]) {
@@ -403,6 +514,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     ["Saprólito", new THREE.Vector3(-50, noEixo(-50) - 9, 0.3)],
     ["Rocha alterada", new THREE.Vector3(-50, noEixo(-50) - 19.5, 0.3)],
     ["Rocha sã", new THREE.Vector3(-50, noEixo(-50) - 32, 0.3)],
+    ["Piezômetro", new THREE.Vector3(X_PIEZ + 5, noEixo(X_PIEZ) + 3.2, 0.5)],
     ["Pluviômetro", new THREE.Vector3(PLUV.x + 4, PLUV.y + 8.5, PLUV.z)],
     ["Gateway · painel solar", new THREE.Vector3(GW.x - 6, GW.y + 16.5, GW.z)],
     ["☁ Nuvem · processamento", NUVEM.clone().add(new THREE.Vector3(0, 2.5, 0))],
@@ -438,10 +550,18 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   let sujo = false, ultimaAgua = 0.5, animacao = null;
   const v3 = new THREE.Vector3();
 
-  function atualizar({ perfil: lido, aguaM, chuvaMmH, velocidade, corNivel, nivel, rompeu }) {
+  // Na ruptura, a massa desce animada até o fim do curso, em vez de pular.
+  const U_RUPTURA = 11;
+  let ultimo = null, Uanim = 0;
+  function atualizar(dados) {
+    ultimo = dados;
+    const validos = dados.perfil.filter((v) => !Number.isNaN(v));
+    if (!dados.rompeu) Uanim = validos.length ? (Math.max(0, validos[0]) * EXAGERO) / 1000 : Uanim;
+    desenhar(dados, Uanim);
+  }
+  function desenhar({ perfil: lido, aguaM, chuvaMmH, velocidade, corNivel, nivel, rompeu }, U) {
     const validos = lido.filter((v) => !Number.isNaN(v));
     const mm = validos.length ? Math.max(0, validos[0]) : 0;
-    const U = rompeu ? 11 : (mm * EXAGERO) / 1000; // metros no desenho
     const quente = rompeu ? 1 : mm / ESCALA_MM;
 
     for (let k = 0; k < nV; k++) {
@@ -474,7 +594,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     nos.forEach((z, i) => {
       const v = lido[i], fora = Number.isNaN(v);
       const acima = z < zonaRuptura;
-      const d = rompeu && acima ? 11 : fora ? 0 : (Math.max(0, v) * EXAGERO) / 1000;
+      const d = rompeu && acima ? U : fora ? 0 : (Math.max(0, v) * EXAGERO) / 1000;
       bolas[i].position.set(X_FURO + 0.82 * d, topoFuro - z * escala - 0.57 * d, 0.6);
       if (fora) bolas[i].material.color.set(0x6b7280); else corDaRampa(Math.max(0, v) / ESCALA_MM, bolas[i].material.color);
       bolas[i].scale.setScalar(fora ? 0.6 : 1);
@@ -505,10 +625,16 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
       s.setColor(corDaRampa(quente * w + 0.15));
     }
 
+    for (const g of prismas) { const d = g.userData; g.position.set(d.x + 0.82 * U * d.w, d.y - 0.57 * U * d.w, d.z); }
+    mTrinca.opacity = rompeu ? 0.95 : Math.min(0.95, Math.max(0, (mm - 1.5) / 8));
+    trincas.position.set(0.82 * U * 0.3, -0.57 * U * 0.3, 0);
+    viatura.visible = rompeu || (nivel !== null && nivel >= 3);
+    for (const p of pocas) p.visible = chuvaMmH > 0.8;
+    chuvaForte = chuvaMmH > 2.5;
     interditada = rompeu || (nivel !== null && nivel >= 4);
     for (const b of barreiras) b.visible = interditada;
     for (const l of luzes) { l.material.color.set(interditada ? 0xff3b30 : 0x35d06a); l.scale.setScalar(interditada ? 1.35 : 1); }
-    rotulos[2].e.textContent = interditada ? "Rodovia · interdição simulada" : "Rodovia";
+    rotulos[2].e.textContent = interditada ? "Rodovia · interdição simulada" : viatura.visible ? "Rodovia · viatura de inspeção" : "Rodovia";
 
     chuva.visible = chuvaMmH > 0.05;
     gChuva.setDrawRange(0, 2 * Math.min(N_GOTAS, Math.round(chuvaMmH * 220)));
@@ -550,6 +676,14 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
       }
       gChuva.attributes.position.needsUpdate = true;
     }
+    relogio += 1;
+    if (ultimo && ultimo.rompeu && Uanim < U_RUPTURA - 0.01) { Uanim = Math.min(U_RUPTURA, Uanim + 0.11); desenhar(ultimo, Uanim); }
+    mCeu.uniforms.uTempo.value = relogio;
+    if (chuvaForte && raio < 0.05 && Math.random() < 0.006) raio = 1;
+    raio *= 0.86;
+    mCeu.uniforms.uRaio.value = raio;
+    led.visible = transmitindo && relogio % 40 < 22;
+    giroflex.material.color.set(relogio % 24 < 12 ? 0xffb020 : 0xff3b30);
     for (const m of pulsos) {
       m.visible = transmitindo;
       if (!transmitindo) continue;
@@ -579,5 +713,11 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     requestAnimationFrame(quadro);
   })();
 
-  return { atualizar, irPara };
+  // Passeio de câmera pelas três vistas.
+  function tour() {
+    ["corte", "planta", "perspectiva"].forEach((nome, i) => setTimeout(() => irPara(nome), i * 3400));
+    setTimeout(() => { controles.autoRotate = true; }, 3 * 3400 + 1800);
+  }
+
+  return { atualizar, irPara, tour };
 }

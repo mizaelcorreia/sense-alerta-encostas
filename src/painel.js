@@ -12,6 +12,7 @@ const el = {
 };
 
 let sim, linha, lista, serie, t = 0, tocando = false, ultimoQuadro = 0, cena = null;
+let passo = 2, pararEm = null; // a abertura automática anda mais devagar e para depois da ruptura
 let furoAtivo = { nome: "F1", fator: 1 };
 
 const nivelDe = (id) => (id === null ? SEM_NIVEL : NIVEIS[id]);
@@ -220,16 +221,17 @@ function quadro(agoraMs) {
   if (!tocando) return;
   if (agoraMs - ultimoQuadro > 40) {
     ultimoQuadro = agoraMs;
-    t = Math.min(N_HORAS - 1, t + 2);
+    t = Math.min(N_HORAS - 1, t + passo);
     el.tempo.value = t;
     desenhar();
-    if (t >= N_HORAS - 1) alternar(false);
+    if (t >= N_HORAS - 1 || (pararEm !== null && t >= pararEm)) alternar(false);
   }
   requestAnimationFrame(quadro);
 }
 
 function alternar(ligar = !tocando) {
   tocando = ligar;
+  if (!ligar) { passo = 2; pararEm = null; }
   el.tocar.textContent = tocando ? "Pausar" : "Reproduzir";
   if (tocando) {
     if (t >= N_HORAS - 1) t = 0;
@@ -250,7 +252,7 @@ el.tempo.max = N_HORAS - 1;
 el.legenda.innerHTML = [...NIVEIS, SEM_NIVEL].map((n) => `<span style="--c:${n.cor}">${n.nome}</span>`).join("");
 el.cenario.addEventListener("change", () => { alternar(false); carregar(); });
 el.tocar.addEventListener("click", () => alternar());
-el.tempo.addEventListener("input", () => { t = Number(el.tempo.value); desenhar(); });
+el.tempo.addEventListener("input", () => { if (pararEm !== null) alternar(false); t = Number(el.tempo.value); desenhar(); });
 let arrastando = false;
 el.series.addEventListener("pointerdown", (ev) => { arrastando = true; t = tempoDoPonteiro(ev); el.tempo.value = t; desenhar(); });
 window.addEventListener("pointermove", (ev) => { if (arrastando) { t = tempoDoPonteiro(ev); el.tempo.value = t; desenhar(); } });
@@ -260,7 +262,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", des
 carregar();
 
 // A cena 3D é carregada à parte. Se o navegador não tiver WebGL, o painel segue sem ela.
-import("./cena3d.js?v=6")
+import("./cena3d.js?v=7")
   .then(({ criarCena, EXAGERO, RAMPA }) => {
     cena = criarCena($("cena3d"), {
       nos: sim.nos, zonaRuptura: FURO.zonaRuptura_m,
@@ -276,6 +278,13 @@ import("./cena3d.js?v=6")
     $("exagero").textContent = EXAGERO;
     $("rampa").style.background = `linear-gradient(90deg, ${RAMPA.join(", ")})`;
     for (const b of document.querySelectorAll("[data-vista]")) b.addEventListener("click", () => cena.irPara(b.dataset.vista));
+    document.querySelector("[data-tour]")?.addEventListener("click", () => cena.tour());
     desenhar();
+    // Abertura: sem cenário escolhido no endereço, a história da ruptura começa sozinha. "Pausar" interrompe.
+    if (!new URLSearchParams(location.search).has("cenario") && sim.horaRuptura !== null) {
+      t = Math.max(0, sim.horaRuptura - 330);
+      passo = 1; pararEm = sim.horaRuptura + 30;
+      alternar(true);
+    }
   })
   .catch(() => { $("cartao3d").hidden = true; });
