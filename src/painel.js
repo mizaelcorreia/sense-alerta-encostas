@@ -186,10 +186,19 @@ function desenhar() {
     perfil: perfil(sim, t),
     aguaM: s.agua,
     chuvaMmH: sim.chuva[t],
+    velocidade: s.velocidade,
     corNivel: nivel.cor,
     nivel: agora.nivel,
     rompeu: sim.horaRuptura !== null && t > sim.horaRuptura,
   });
+  const topo = perfil(sim, t).find((v) => !Number.isNaN(v));
+  $("hud-cor").style.background = nivel.cor;
+  $("hud-nome").textContent = nivel.nome;
+  $("hud-tempo").textContent = rotuloTempo(t);
+  $("hud-desloc").textContent = topo === undefined ? "sem dado" : `${num(Math.max(0, topo), 1)} mm`;
+  $("hud-vel").textContent = Number.isNaN(s.velocidade) ? "sem dado" : `${num(Math.max(0, s.velocidade), 2)} mm/dia`;
+  $("hud-agua").textContent = Number.isNaN(s.agua) ? "sem dado" : `${num(s.agua, 2)} m`;
+  $("hud-chuva").textContent = `${num(s.chuva72, 0)} mm`;
   desenharFuro();
   desenharFaixa();
   const am = NIVEIS[1].cor, la = NIVEIS[2].cor, rx = NIVEIS[4].cor;
@@ -251,9 +260,11 @@ carregar();
 
 // A cena 3D é carregada à parte. Se o navegador não tiver WebGL, o painel segue sem ela.
 import("./cena3d.js")
-  .then(({ criarCena, EXAGERO }) => {
+  .then(({ criarCena, EXAGERO, RAMPA }) => {
     cena = criarCena($("cena3d"), { nos: sim.nos, zonaRuptura: FURO.zonaRuptura_m });
     $("exagero").textContent = EXAGERO;
+    $("rampa").style.background = `linear-gradient(90deg, ${RAMPA.join(", ")})`;
+    for (const b of document.querySelectorAll("[data-vista]")) b.addEventListener("click", () => cena.irPara(b.dataset.vista));
     desenhar();
   })
   .catch(() => { $("cartao3d").hidden = true; });

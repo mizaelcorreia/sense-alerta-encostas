@@ -1,172 +1,347 @@
-// Encosta esquemática em 3D, em corte, sincronizada com o painel.
-// É uma ilustração: a forma da encosta é inventada e o deslocamento é exagerado.
+// Encosta esquemática em 3D, sincronizada com o painel.
+// É uma ilustração: o relevo é gerado por ruído e o movimento é ampliado no desenho.
+// O mapa de calor e as cores dos sensores usam o deslocamento medido, sem ampliação.
 import * as THREE from "../vendor/three/three.module.min.js";
 import { OrbitControls } from "../vendor/three/OrbitControls.js";
 
-export const EXAGERO = 150; // vezes que o deslocamento é ampliado no desenho
+export const EXAGERO = 150; // vezes que o movimento é ampliado no desenho
+export const ESCALA_MM = 30; // topo da escala de cores, em milímetros
+export const RAMPA = ["#1b3a8a", "#19b5c8", "#4fd06b", "#f3d23b", "#e5352b"];
 
-const X0 = -32, X1 = 32, FUNDO = -9, LARGURA = 24; // metros
+const X0 = -60, X1 = 60, Z0 = -70, BASE = -16; // metros
+const NX = 220, NZ = 130;
 const X_FURO = -4;
-const X_TOPO = -13, X_PE = 15; // onde a superfície de ruptura encontra o terreno
-const TANGENTE = new THREE.Vector3(0.81, -0.59, 0); // direção de descida da encosta
+const XA = -22, XB = 26; // início e fim da superfície de ruptura no eixo
+const RAIO_Z = 26; // meia largura do escorregamento
 
 const suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const terreno = (x) => 3.5 + 22.5 * (1 - suave(-16, 18, x));
-const ruptura = (x) => terreno(x) - 10.3 * Math.pow(Math.sin((Math.PI * (x - X_TOPO)) / (X_PE - X_TOPO)), 0.8);
-// Parte da massa que anda: 1 no meio do escorregamento, 0 fora dele.
-function dentro(x, z) {
-  if (x <= X_TOPO || x >= X_PE) return 0;
-  const meio = (X_TOPO + X_PE) / 2, raio = (X_PE - X_TOPO) / 2;
-  const lz = 15 * Math.sqrt(1 - ((x - meio) / raio) ** 2);
-  const d = Math.abs(z) / Math.max(lz, 1e-6);
-  return d >= 1 ? 0 : 1 - suave(0.75, 1, d);
+
+// Ruído de valor com várias oitavas, para o relevo.
+function acaso(ix, iz) { const s = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453; return s - Math.floor(s); }
+function ruido(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+  const u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+  const a = acaso(ix, iz), b = acaso(ix + 1, iz), c = acaso(ix, iz + 1), d = acaso(ix + 1, iz + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function relevo(x, z) {
+  let soma = 0, amp = 1, freq = 0.035;
+  for (let o = 0; o < 5; o++) { soma += amp * (ruido(x * freq + 11.3, z * freq + 4.7) - 0.5); amp *= 0.5; freq *= 2.05; }
+  return soma;
 }
 
-// Faixa vertical no plano do corte, entre duas curvas.
-function faixa(xa, xb, cima, baixo, z, n = 70) {
+// Perfil médio: platô, encosta, corte da rodovia e vale.
+function perfil(x) {
+  const encosta = 8 + 37 * (1 - suave(-34, 31, x));
+  const vale = 5 * suave(45, 58, x);
+  return encosta - vale;
+}
+const naEstrada = (x) => suave(29, 32, x) * (1 - suave(44, 47, x));
+function terreno(x, z) {
+  const livre = 1 - naEstrada(x);
+  const ravina = -2.2 * Math.pow(Math.max(0, Math.sin(z * 0.11 + 1.3 + 0.6 * relevo(x * 0.5, z))), 6) * suave(-30, -5, x) * suave(31, 12, x);
+  return perfil(x + 5 * relevo(z * 0.6 + 40, 7) * livre) + (5.5 * relevo(x, z) + ravina) * livre;
+}
+const noEixo = (x) => terreno(x, 0);
+const ruptura = (x) => noEixo(x) - 9.6 * Math.pow(Math.sin((Math.PI * (x - XA)) / (XB - XA)), 0.8);
+
+// Quanto um ponto do terreno acompanha o escorregamento: 1 no meio, 0 fora.
+function peso(x, z) {
+  if (x <= XA || x >= XB) return 0;
+  const meio = (XA + XB) / 2, a = (XB - XA) / 2;
+  const r = Math.sqrt(((x - meio) / a) ** 2 + (z / RAIO_Z) ** 2);
+  return 1 - suave(0.55, 1, r);
+}
+
+function corDaRampa(v, alvo = new THREE.Color()) {
+  const t = Math.min(1, Math.max(0, v)) * (RAMPA.length - 1);
+  const i = Math.min(RAMPA.length - 2, Math.floor(t));
+  return alvo.set(RAMPA[i]).lerp(new THREE.Color(RAMPA[i + 1]), t - i);
+}
+
+// Faixa vertical em um plano, entre duas curvas.
+function faixa(n, ponto, cima, baixo) {
   const pos = [], idx = [];
   for (let i = 0; i <= n; i++) {
-    const x = xa + ((xb - xa) * i) / n;
-    pos.push(x, cima(x), z, x, baixo(x), z);
+    const s = i / n;
+    pos.push(...ponto(s, cima(s)), ...ponto(s, baixo(s)));
     if (i < n) { const a = 2 * i; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
-  g.computeVertexNormals();
   return g;
 }
+const liso = (cor, extra = {}) => new THREE.MeshBasicMaterial({ color: cor, side: THREE.DoubleSide, ...extra });
+function linha(pontos, cor, tracejada = false) {
+  const g = new THREE.BufferGeometry().setFromPoints(pontos);
+  const m = tracejada ? new THREE.LineDashedMaterial({ color: cor, dashSize: 1.4, gapSize: 0.9 }) : new THREE.LineBasicMaterial({ color: cor });
+  const l = new THREE.Line(g, m);
+  if (tracejada) l.computeLineDistances();
+  return l;
+}
+
+const SOMBREADOR_V = `
+  attribute float calor;
+  varying float vAlt; varying float vCalor; varying vec3 vN; varying vec3 vPos;
+  void main() {
+    vAlt = position.y; vCalor = calor; vPos = position;
+    vN = normal.y < 0.0 ? -normal : normal;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+const SOMBREADOR_F = `
+  uniform vec3 uLuz; uniform vec3 uRampa[5]; uniform float uChuva;
+  varying float vAlt; varying float vCalor; varying vec3 vN; varying vec3 vPos;
+  vec3 rampa(float v) {
+    float t = clamp(v, 0.0, 1.0) * 4.0; int i = int(min(floor(t), 3.0));
+    return mix(uRampa[i], uRampa[i + 1], t - float(i));
+  }
+  float curva(float passo, float largura) {
+    float a = vAlt / passo;
+    return 1.0 - smoothstep(0.0, largura, abs(fract(a - 0.5) - 0.5) / fwidth(a));
+  }
+  void main() {
+    vec3 n = normalize(vN);
+    float luz = 0.30 + 0.80 * max(dot(n, normalize(uLuz)), 0.0);
+    float inclinacao = 1.0 - n.y;
+    vec3 cor = mix(vec3(0.26, 0.35, 0.32), vec3(0.52, 0.61, 0.54), smoothstep(0.0, 46.0, vAlt));
+    cor = mix(cor, vec3(0.46, 0.42, 0.36), smoothstep(0.25, 0.55, inclinacao));
+    cor *= luz;
+    cor = mix(cor, vec3(0.62, 0.72, 0.70), 0.30 * curva(2.0, 1.0));
+    cor = mix(cor, vec3(0.85, 0.93, 0.90), 0.55 * curva(10.0, 1.3));
+    float a = smoothstep(0.015, 0.10, vCalor);
+    cor = mix(cor, rampa(vCalor) * (0.55 + 0.45 * luz), 0.88 * a);
+    cor = mix(cor, cor * vec3(0.80, 0.88, 1.0), 0.25 * uChuva);
+    float neblina = smoothstep(120.0, 260.0, length(vPos - cameraPosition));
+    cor = mix(cor, vec3(0.05, 0.08, 0.10), neblina);
+    gl_FragColor = vec4(cor, 1.0);
+  }`;
 
 export function criarCena(container, { nos, zonaRuptura }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   container.appendChild(renderer.domElement);
   const cena = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 500);
-  camera.position.set(20, 26, 60);
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 900);
+  const VISTAS = {
+    perspectiva: { pos: [78, 72, 150], alvo: [0, 10, -22] },
+    corte: { pos: [0, 18, 185], alvo: [0, 13, 0] },
+    planta: { pos: [0, 230, -34], alvo: [0, 10, -35] },
+  };
+  camera.position.set(...VISTAS.perspectiva.pos);
   const controles = new OrbitControls(camera, renderer.domElement);
-  controles.target.set(0, 9, -4);
+  controles.target.set(...VISTAS.perspectiva.alvo);
   controles.enableDamping = true;
-  controles.maxPolarAngle = Math.PI * 0.52;
-  controles.minDistance = 25;
-  controles.maxDistance = 120;
+  controles.dampingFactor = 0.07;
+  controles.maxPolarAngle = Math.PI * 0.53;
+  controles.minDistance = 40;
+  controles.maxDistance = 380;
+  controles.autoRotate = true;
+  controles.autoRotateSpeed = 0.35;
+  controles.addEventListener("start", () => { controles.autoRotate = false; animacao = null; });
 
-  cena.add(new THREE.HemisphereLight(0xffffff, 0x556655, 1.5));
-  const sol = new THREE.DirectionalLight(0xffffff, 1.6);
-  sol.position.set(20, 50, 40);
-  cena.add(sol);
-
-  // Superfície do terreno, do corte para trás.
-  const NX = 96, NZ = 28;
-  const gTerreno = new THREE.PlaneGeometry(1, 1, NX, NZ);
-  const pT = gTerreno.attributes.position;
-  const base = new Float32Array(pT.count * 3);
-  const peso = new Float32Array(pT.count);
-  const cores = new Float32Array(pT.count * 3);
-  for (let i = 0; i < pT.count; i++) {
-    const x = X0 + (X1 - X0) * (pT.getX(i) + 0.5);
-    const z = -LARGURA * (0.5 - pT.getY(i));
-    const ondas = 0.5 * Math.sin(x * 0.45 + z * 0.3) * Math.sin(z * 0.37) * suave(0, 5, -z) * suave(19, 14, x);
-    base.set([x, terreno(x) + ondas, z], i * 3);
-    peso[i] = dentro(x, z);
+  // Terreno: malha densa com sombreador próprio (luz, curvas de nível e mapa de calor).
+  const nV = (NX + 1) * (NZ + 1);
+  const base = new Float32Array(nV * 3), pos = new Float32Array(nV * 3), pesos = new Float32Array(nV), calor = new Float32Array(nV);
+  const tangente = new Float32Array(nV * 2);
+  const idx = [];
+  for (let j = 0; j <= NZ; j++) {
+    for (let i = 0; i <= NX; i++) {
+      const k = j * (NX + 1) + i;
+      const x = X0 + ((X1 - X0) * i) / NX, z = Z0 + (-Z0 * j) / NZ;
+      base.set([x, terreno(x, z), z], k * 3);
+      pesos[k] = peso(x, z);
+      const dydx = (terreno(x + 0.5, z) - terreno(x - 0.5, z));
+      const comp = Math.hypot(1, dydx);
+      tangente.set([1 / comp, dydx / comp], k * 2);
+      if (i < NX && j < NZ) idx.push(k, k + NX + 1, k + 1, k + 1, k + NX + 1, k + NX + 2);
+    }
   }
-  gTerreno.setAttribute("color", new THREE.BufferAttribute(cores, 3));
-  const mTerreno = new THREE.Mesh(gTerreno, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  cena.add(mTerreno);
+  pos.set(base);
+  const gTerreno = new THREE.BufferGeometry();
+  gTerreno.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  gTerreno.setAttribute("calor", new THREE.BufferAttribute(calor, 1));
+  gTerreno.setIndex(idx);
+  gTerreno.computeVertexNormals();
+  const mTerreno = new THREE.ShaderMaterial({
+    vertexShader: SOMBREADOR_V,
+    fragmentShader: SOMBREADOR_F,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uLuz: { value: new THREE.Vector3(-0.45, 0.75, 0.5) },
+      uRampa: { value: RAMPA.map((c) => new THREE.Color(c)) },
+      uChuva: { value: 0 },
+    },
+  });
+  cena.add(new THREE.Mesh(gTerreno, mTerreno));
 
-  // Estrada no pé da encosta.
-  const estrada = new THREE.Mesh(new THREE.BoxGeometry(9, 0.3, LARGURA), new THREE.MeshLambertMaterial({ color: 0x4a4f55 }));
-  estrada.position.set(25, terreno(25) + 0.1, -LARGURA / 2);
-  cena.add(estrada);
-  const faixaEstrada = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.32, LARGURA), new THREE.MeshBasicMaterial({ color: 0xe8d44d }));
-  faixaEstrada.position.copy(estrada.position);
-  cena.add(faixaEstrada);
+  // Rodovia no corte ao pé da encosta.
+  const yEstrada = perfil(38) + 0.12;
+  const pista = new THREE.Mesh(new THREE.PlaneGeometry(9, -Z0), liso(0x2b3035));
+  pista.rotation.x = -Math.PI / 2; pista.position.set(38, yEstrada, Z0 / 2);
+  cena.add(pista);
+  for (const dx of [-4.1, 4.1]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(0.22, -Z0), liso(0xd8dde0)); b.rotation.x = -Math.PI / 2; b.position.set(38 + dx, yEstrada + 0.03, Z0 / 2); cena.add(b); }
+  for (let z = Z0 + 3; z < -2; z += 7) { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 3), liso(0xe8c84a)); t.rotation.x = -Math.PI / 2; t.position.set(38, yEstrada + 0.03, z); cena.add(t); }
 
-  // Corte: solo, rocha, água, massa que escorrega e superfície de ruptura.
-  const fundo = () => FUNDO;
-  cena.add(new THREE.Mesh(faixa(X0, X1, terreno, (x) => Math.max(FUNDO, terreno(x) - 14), 0), new THREE.MeshBasicMaterial({ color: 0xb08a5e, side: THREE.DoubleSide })));
-  cena.add(new THREE.Mesh(faixa(X0, X1, (x) => Math.max(FUNDO, terreno(x) - 14), fundo, 0), new THREE.MeshBasicMaterial({ color: 0x8b8f94, side: THREE.DoubleSide })));
-  const mMassa = new THREE.MeshBasicMaterial({ color: 0xc9a06c, side: THREE.DoubleSide });
-  const massa = new THREE.Mesh(faixa(X_TOPO, X_PE, terreno, ruptura, 0.06), mMassa);
+  // Corte geológico na frente (plano z = 0), com camadas por profundidade.
+  const noCorte = (s, y) => [X0 + (X1 - X0) * s, y, 0];
+  const xs = (s) => X0 + (X1 - X0) * s;
+  const camada = (prof) => (s) => Math.max(BASE, noEixo(xs(s)) - prof);
+  const CAMADAS = [[0, 4, 0x8a6a48], [4, 14, 0xa58a5c], [14, 25, 0x6f6a62], [25, 999, 0x4a4d52]];
+  for (const [de, ate, cor] of CAMADAS) {
+    cena.add(new THREE.Mesh(faixa(160, noCorte, camada(de), ate > 900 ? () => BASE : camada(ate)), liso(cor)));
+    if (de > 0) cena.add(linha(Array.from({ length: 161 }, (_, i) => new THREE.Vector3(...noCorte(i / 160, camada(de)(i / 160) ), ).setZ(0.05)), 0x2a2622));
+  }
+  cena.add(linha(Array.from({ length: 161 }, (_, i) => new THREE.Vector3(xs(i / 160), noEixo(xs(i / 160)), 0.06)), 0xe6efe9));
+  // Laterais e fundo do bloco.
+  for (const x of [X0, X1]) {
+    cena.add(new THREE.Mesh(faixa(60, (s, y) => [x, y, Z0 * (1 - s)], (s) => terreno(x, Z0 * (1 - s)), () => BASE), liso(0x3a3d41)));
+  }
+  cena.add(new THREE.Mesh(faixa(100, (s, y) => [xs(s), y, Z0], (s) => terreno(xs(s), Z0), () => BASE), liso(0x33363a)));
+
+  // Massa que escorrega, vista no corte, e superfície de ruptura.
+  const noEscorregamento = (s, y) => [XA + (XB - XA) * s, y, 0.1];
+  const xe = (s) => XA + (XB - XA) * s;
+  const mMassa = liso(0xc2a070, { transparent: true, opacity: 0.55 });
+  const massa = new THREE.Mesh(faixa(80, noEscorregamento, (s) => noEixo(xe(s)), (s) => ruptura(xe(s))), mMassa);
   cena.add(massa);
-  const mAgua = new THREE.MeshBasicMaterial({ color: 0x2f80c9, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
-  let agua = new THREE.Mesh(new THREE.BufferGeometry(), mAgua);
-  cena.add(agua);
-  const ptsRuptura = [];
-  for (let i = 0; i <= 60; i++) { const x = X_TOPO + ((X_PE - X_TOPO) * i) / 60; ptsRuptura.push(new THREE.Vector3(x, ruptura(x), 0.18)); }
-  cena.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(ptsRuptura), new THREE.LineBasicMaterial({ color: 0xd9342b })));
+  cena.add(linha(Array.from({ length: 81 }, (_, i) => new THREE.Vector3(xe(i / 80), ruptura(xe(i / 80)), 0.22)), 0xff5a4a, true));
 
-  // Furo e nós.
-  const topoFuro = terreno(X_FURO);
-  // No desenho a faixa de ruptura do cenário fica na profundidade da curva vermelha.
+  // Água no solo: preenchimento translúcido e linha do nível.
+  const mAgua = liso(0x2f8fe0, { transparent: true, opacity: 0.24, depthWrite: false });
+  const agua = new THREE.Mesh(new THREE.BufferGeometry(), mAgua);
+  cena.add(agua);
+  let linhaAgua = null;
+
+  // Furo, nós e caixa de comunicação.
+  const topoFuro = noEixo(X_FURO);
   const escala = (topoFuro - ruptura(X_FURO)) / zonaRuptura;
-  cena.add(new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(X_FURO, topoFuro + 1.2, 0.2), new THREE.Vector3(X_FURO, topoFuro - nos[nos.length - 1] * escala - 0.5, 0.2)]),
-    new THREE.LineBasicMaterial({ color: 0x222222 }),
-  ));
-  const gNo = new THREE.SphereGeometry(0.42, 16, 12);
-  const bolas = nos.map(() => { const m = new THREE.Mesh(gNo, new THREE.MeshBasicMaterial({ color: 0x1f5f8b })); cena.add(m); return m; });
-  const caixa = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 1.4), new THREE.MeshLambertMaterial({ color: 0x0f6b4f }));
+  const fimFuro = topoFuro - nos[nos.length - 1] * escala - 0.6;
+  const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, topoFuro - fimFuro, 10), liso(0xf2f6f7));
+  tubo.position.set(X_FURO, (topoFuro + fimFuro) / 2, 0.45);
+  cena.add(tubo);
+  const gNo = new THREE.SphereGeometry(0.8, 18, 12);
+  const bolas = nos.map(() => { const m = new THREE.Mesh(gNo, new THREE.MeshBasicMaterial()); cena.add(m); return m; });
+  const caixa = new THREE.Group();
+  const corpo = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.3, 1.6), liso(0x14b88a)); corpo.position.y = 0.65;
+  const mastro = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.4, 6), liso(0xdfe7ea)); mastro.position.y = 2.6;
+  caixa.add(corpo, mastro);
   cena.add(caixa);
 
-  // Chuva.
-  const N_GOTAS = 700;
+  // Vetores de movimento sobre a massa.
+  const setas = [];
+  for (const [fx, fz] of [[0.2, -4], [0.2, -15], [0.4, -3], [0.4, -12], [0.4, -20], [0.6, -4], [0.6, -13], [0.6, -21], [0.8, -5], [0.8, -13]]) {
+    const x = XA + (XB - XA) * fx, z = fz;
+    if (peso(x, z) < 0.3) continue;
+    const d = terreno(x + 0.5, z) - terreno(x - 0.5, z);
+    const dir = new THREE.Vector3(1, d, 0).normalize();
+    const s = new THREE.ArrowHelper(dir, new THREE.Vector3(x, terreno(x, z) + 0.8, z), 1, 0xffffff, 1.6, 0.9);
+    s.userData = { x, z, dir, w: peso(x, z) };
+    s.visible = false;
+    cena.add(s); setas.push(s);
+  }
+
+  // Grade de referência e chuva.
+  const grade = new THREE.GridHelper(400, 40, 0x2c4a52, 0x1b2c33);
+  grade.position.y = BASE - 0.1;
+  cena.add(grade);
+  const N_GOTAS = 900;
   const gotas = new Float32Array(N_GOTAS * 3);
-  for (let i = 0; i < N_GOTAS; i++) gotas.set([X0 + Math.random() * (X1 - X0), 5 + Math.random() * 45, -LARGURA * Math.random()], i * 3);
+  for (let i = 0; i < N_GOTAS; i++) gotas.set([X0 + Math.random() * (X1 - X0), 5 + Math.random() * 70, Z0 * Math.random()], i * 3);
   const gChuva = new THREE.BufferGeometry();
   gChuva.setAttribute("position", new THREE.BufferAttribute(gotas, 3));
-  const mChuva = new THREE.PointsMaterial({ color: 0x4f9bd9, size: 0.35, transparent: true, opacity: 0.8 });
-  const chuva = new THREE.Points(gChuva, mChuva);
+  const chuva = new THREE.Points(gChuva, new THREE.PointsMaterial({ color: 0x9fd0ff, size: 0.45, transparent: true, opacity: 0.7 }));
   chuva.visible = false;
   cena.add(chuva);
 
-  const corFria = new THREE.Color(0x1f5f8b), corQuente = new THREE.Color(0xd9342b), corFora = new THREE.Color(0x8a8f98);
-  const verde = new THREE.Color(0x5f9d57), verdeEscuro = new THREE.Color(0x3f7d47), tinta = new THREE.Color();
-  let ultimaAgua = 0.5;
+  // Rótulos em HTML presos a pontos da cena.
+  const rotulos = [
+    ["Furo com sensores", new THREE.Vector3(X_FURO, topoFuro + 5, 0.4)],
+    ["Superfície de ruptura", new THREE.Vector3(14, ruptura(14) - 1.2, 0.3)],
+    ["Rodovia", new THREE.Vector3(38, yEstrada + 2.5, -18)],
+    ["Solo", new THREE.Vector3(-50, noEixo(-50) - 2, 0.3)],
+    ["Saprólito", new THREE.Vector3(-50, noEixo(-50) - 9, 0.3)],
+    ["Rocha alterada", new THREE.Vector3(-50, noEixo(-50) - 19.5, 0.3)],
+    ["Rocha sã", new THREE.Vector3(-50, noEixo(-50) - 32, 0.3)],
+    ["Nível d'água", new THREE.Vector3(-36, 0, 0.3)],
+  ].map(([texto, ponto]) => {
+    const e = document.createElement("div");
+    e.className = "rotulo3d"; e.textContent = texto;
+    container.appendChild(e);
+    return { e, ponto, texto };
+  });
+  const rotuloAgua = rotulos[rotulos.length - 1];
 
-  function atualizar({ perfil, aguaM, chuvaMmH, corNivel, nivel, rompeu }) {
-    const validos = perfil.filter((v) => !Number.isNaN(v));
-    const uTopo = validos.length ? Math.max(0, validos[0]) : 0;
-    const U = rompeu ? 9 : (uTopo * EXAGERO) / 1000; // metros no desenho
-    const desloc = TANGENTE.clone().multiplyScalar(U);
+  let sujo = false, ultimaAgua = 0.5, animacao = null;
+  const v3 = new THREE.Vector3();
 
-    // Terreno: os vértices da massa andam junto e ganham a cor do nível.
-    tinta.set(corNivel);
-    const forca = nivel !== null && nivel >= 2 ? 0.55 : 0;
-    for (let i = 0; i < pT.count; i++) {
-      const w = peso[i];
-      pT.setXYZ(i, base[i * 3] + desloc.x * w, base[i * 3 + 1] + desloc.y * w, base[i * 3 + 2]);
-      const c = (Math.sin(base[i * 3] * 1.7 + base[i * 3 + 2] * 2.3) > 0.3 ? verdeEscuro : verde).clone().lerp(tinta, forca * w);
-      cores.set([c.r, c.g, c.b], i * 3);
+  function atualizar({ perfil: lido, aguaM, chuvaMmH, velocidade, corNivel, nivel, rompeu }) {
+    const validos = lido.filter((v) => !Number.isNaN(v));
+    const mm = validos.length ? Math.max(0, validos[0]) : 0;
+    const U = rompeu ? 11 : (mm * EXAGERO) / 1000; // metros no desenho
+    const quente = rompeu ? 1 : mm / ESCALA_MM;
+
+    for (let k = 0; k < nV; k++) {
+      const w = pesos[k];
+      if (w === 0) { calor[k] = 0; continue; }
+      pos[k * 3] = base[k * 3] + tangente[k * 2] * U * w;
+      pos[k * 3 + 1] = base[k * 3 + 1] + tangente[k * 2 + 1] * U * w;
+      calor[k] = quente * w;
     }
-    pT.needsUpdate = true;
-    gTerreno.attributes.color.needsUpdate = true;
-    gTerreno.computeVertexNormals();
-    massa.position.set(desloc.x, desloc.y, 0);
-    mMassa.color.set(0xc9a06c).lerp(tinta, forca * 0.6);
+    gTerreno.attributes.position.needsUpdate = true;
+    gTerreno.attributes.calor.needsUpdate = true;
+    sujo = true;
 
-    // Água: sobe com a leitura do sensor de pressão.
+    const tx = 0.82 * U, ty = -0.57 * U;
+    massa.position.set(tx, ty, 0);
+    mMassa.color.set(0xc2a070).lerp(new THREE.Color(corNivel), nivel !== null && nivel >= 2 ? 0.6 : 0);
+
+    // Água
     if (!Number.isNaN(aguaM)) ultimaAgua = aguaM;
-    const profundidade = Math.max(2.5, 11 - ultimaAgua * 2.4);
+    const prof = Math.max(2.5, 11 - ultimaAgua * 2.4);
+    const yAgua = (s) => { const x = xs(s); return Math.max(BASE, noEixo(x) - Math.max(0.6, prof * (0.3 + 0.7 * suave(34, -12, x)))); };
     agua.geometry.dispose();
-    agua.geometry = faixa(X0, X1, (x) => Math.max(FUNDO, Math.min(terreno(x) - 0.3, terreno(x) - profundidade * (0.35 + 0.65 * suave(18, -10, x)))), fundo, 0.12);
+    agua.geometry = faixa(160, (s, y) => [xs(s), y, 0.16], yAgua, () => BASE);
+    if (linhaAgua) { cena.remove(linhaAgua); linhaAgua.geometry.dispose(); }
+    linhaAgua = linha(Array.from({ length: 161 }, (_, i) => new THREE.Vector3(xs(i / 160), yAgua(i / 160), 0.2)), 0x66c2ff);
+    cena.add(linhaAgua);
+    rotuloAgua.ponto.set(-36, yAgua((-36 - X0) / (X1 - X0)) + 1.6, 0.3);
 
-    // Nós: posição e cor pelo deslocamento medido.
-    const maximo = Math.max(5, ...validos);
+    // Sensores
     nos.forEach((z, i) => {
-      const v = perfil[i];
-      const fora = Number.isNaN(v);
-      const d = fora ? 0 : (Math.max(0, v) * EXAGERO) / 1000;
+      const v = lido[i], fora = Number.isNaN(v);
       const acima = z < zonaRuptura;
-      const dd = rompeu && acima ? 9 : d;
-      bolas[i].position.set(X_FURO + TANGENTE.x * dd, topoFuro - z * escala + TANGENTE.y * dd, 0.5);
-      bolas[i].material.color.copy(fora ? corFora : corFria.clone().lerp(corQuente, Math.min(1, Math.max(0, v) / maximo)));
+      const d = rompeu && acima ? 11 : fora ? 0 : (Math.max(0, v) * EXAGERO) / 1000;
+      bolas[i].position.set(X_FURO + 0.82 * d, topoFuro - z * escala - 0.57 * d, 0.6);
+      if (fora) bolas[i].material.color.set(0x6b7280); else corDaRampa(Math.max(0, v) / ESCALA_MM, bolas[i].material.color);
       bolas[i].scale.setScalar(fora ? 0.6 : 1);
     });
-    caixa.position.set(X_FURO + desloc.x, topoFuro + 0.9 + desloc.y, 0.2);
+    caixa.position.set(X_FURO + tx, topoFuro + ty, 0.2);
+    rotulos[0].ponto.set(X_FURO + tx, topoFuro + ty + 5.2, 0.4);
+
+    // Vetores: comprimento pela velocidade medida.
+    const vel = Number.isNaN(velocidade) ? 0 : Math.max(0, velocidade);
+    for (const s of setas) {
+      const { x, z, dir, w } = s.userData;
+      s.visible = !rompeu && vel * w > 0.25;
+      if (!s.visible) continue;
+      const comp = Math.min(12, 2 + 1.6 * vel * w);
+      s.position.set(x + 0.82 * U * w, terreno(x, z) - 0.57 * U * w + 0.9, z);
+      s.setDirection(dir);
+      s.setLength(comp, Math.min(2.2, comp * 0.35), Math.min(1.2, comp * 0.2));
+      s.setColor(corDaRampa(quente * w + 0.15));
+    }
 
     chuva.visible = chuvaMmH > 0.05;
-    gChuva.setDrawRange(0, Math.min(N_GOTAS, Math.round(chuvaMmH * 160)));
+    gChuva.setDrawRange(0, Math.min(N_GOTAS, Math.round(chuvaMmH * 220)));
+    mTerreno.uniforms.uChuva.value = Math.min(1, chuvaMmH / 3);
+  }
+
+  function irPara(nome) {
+    const v = VISTAS[nome];
+    if (!v) return;
+    controles.autoRotate = false;
+    animacao = { de: camera.position.clone(), para: new THREE.Vector3(...v.pos), alvoDe: controles.target.clone(), alvoPara: new THREE.Vector3(...v.alvo), t: 0 };
   }
 
   function ajustar() {
@@ -180,17 +355,32 @@ export function criarCena(container, { nos, zonaRuptura }) {
   ajustar();
 
   (function quadro() {
+    if (sujo) { gTerreno.computeVertexNormals(); sujo = false; }
+    if (animacao) {
+      animacao.t = Math.min(1, animacao.t + 0.025);
+      const e = animacao.t * animacao.t * (3 - 2 * animacao.t);
+      camera.position.lerpVectors(animacao.de, animacao.para, e);
+      controles.target.lerpVectors(animacao.alvoDe, animacao.alvoPara, e);
+      if (animacao.t >= 1) animacao = null;
+    }
     if (chuva.visible) {
       for (let i = 0; i < N_GOTAS; i++) {
-        gotas[i * 3 + 1] -= 1.1;
-        if (gotas[i * 3 + 1] < terreno(gotas[i * 3])) gotas[i * 3 + 1] = 40 + Math.random() * 10;
+        gotas[i * 3 + 1] -= 1.6;
+        if (gotas[i * 3 + 1] < 4) gotas[i * 3 + 1] = 60 + Math.random() * 20;
       }
       gChuva.attributes.position.needsUpdate = true;
     }
     controles.update();
     renderer.render(cena, camera);
+    const w = container.clientWidth, h = container.clientHeight;
+    for (const r of rotulos) {
+      v3.copy(r.ponto).project(camera);
+      const visivel = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
+      r.e.style.display = visivel ? "" : "none";
+      if (visivel) r.e.style.transform = `translate(-50%, -50%) translate(${((v3.x + 1) / 2) * w}px, ${((1 - v3.y) / 2) * h}px)`;
+    }
     requestAnimationFrame(quadro);
   })();
 
-  return { atualizar };
+  return { atualizar, irPara };
 }

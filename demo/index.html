@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="escuro">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -40,14 +40,29 @@
       </section>
 
       <section class="cartao" id="cartao3d">
-        <h2>Encosta em 3D · esquemática</h2>
-        <div id="cena3d" class="cena3d"></div>
-        <div class="legenda">
-          <span style="--c:#2f80c9">água no solo</span>
-          <span style="--c:#d9342b">superfície de ruptura</span>
-          <span style="--c:#1f5f8b">sensores do furo</span>
+        <h2>Encosta monitorada · modelo 3D esquemático</h2>
+        <div id="cena3d" class="cena3d">
+          <div class="hud hud-topo">
+            <div class="hud-nivel"><i id="hud-cor"></i><b id="hud-nome"></b><span id="hud-tempo"></span></div>
+            <dl class="hud-kpis">
+              <div><dt>Deslocamento</dt><dd id="hud-desloc"></dd></div>
+              <div><dt>Velocidade</dt><dd id="hud-vel"></dd></div>
+              <div><dt>Água</dt><dd id="hud-agua"></dd></div>
+              <div><dt>Chuva 72 h</dt><dd id="hud-chuva"></dd></div>
+            </dl>
+          </div>
+          <div class="hud hud-vistas" role="group" aria-label="Vistas da câmera">
+            <button type="button" data-vista="perspectiva">Perspectiva</button>
+            <button type="button" data-vista="corte">Corte</button>
+            <button type="button" data-vista="planta">Planta</button>
+          </div>
+          <div class="hud hud-escala">
+            <span>Deslocamento medido (mm)</span>
+            <div class="rampa" id="rampa"></div>
+            <div class="rampa-marcas"><span>0</span><span>10</span><span>20</span><span>30+</span></div>
+          </div>
+          <div class="hud hud-nota">Ilustração. Relevo gerado por ruído, movimento ampliado <span id="exagero">150</span>× no desenho. Arraste para girar, role para aproximar.</div>
         </div>
-        <p class="nota3d">Arraste para girar e role para aproximar. Forma ilustrativa, com o deslocamento ampliado <span id="exagero">150</span> vezes.</p>
       </section>
 
       <section class="cartao inteiro">

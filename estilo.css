@@ -103,8 +103,47 @@ ol.eventos li > span:first-child { white-space: nowrap; color: var(--suave); }
 .nota { margin-top: 14px; }
 .destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 14px; }
 
+/* Tema escuro de sala de controle, usado no painel */
+html.escuro {
+  --fundo: #0b1114; --cartao: #121a1f; --texto: #e6eef0; --suave: #8fa3aa; --borda: #223038;
+  --marca: #2fd3a6; --grade: #1c2830; --linha: #5ab8f0;
+  color-scheme: dark;
+}
+html.escuro .botao.principal, html.escuro button.principal { color: #06110e; }
+html.escuro header.topo { background: #0e161a; }
+
 /* Cena 3D */
-.cena3d { height: 340px; border-radius: 8px; overflow: hidden; background: linear-gradient(#dfeaf2, #f3f5f1); touch-action: none; cursor: grab; }
-.cena3d canvas { width: 100%; height: 100%; }
-@media (prefers-color-scheme: dark) { .cena3d { background: linear-gradient(#1c2a33, #1b2022); } }
-.nota3d { margin: 6px 0 0; font-size: 0.82rem; color: var(--suave); }
+.cena3d { position: relative; height: 540px; border-radius: 10px; overflow: hidden; touch-action: none; cursor: grab;
+  background: radial-gradient(120% 90% at 50% 0%, #1b3340 0%, #0d171c 55%, #070c0f 100%); }
+.cena3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rotulo3d { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; font-size: 11.5px; letter-spacing: 0.02em;
+  color: #e6eef0; background: rgba(7, 12, 15, 0.72); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 4px; padding: 1px 6px; }
+.hud { position: absolute; z-index: 2; color: #e6eef0; font-size: 12px; background: rgba(7, 12, 15, 0.74); border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px; padding: 8px 10px; backdrop-filter: blur(4px); pointer-events: none; }
+.hud-topo { left: 10px; top: 10px; min-width: 210px; }
+.hud-nivel { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.hud-nivel i { width: 14px; height: 14px; border-radius: 4px; }
+.hud-nivel b { font-size: 16px; }
+.hud-nivel span { margin-left: auto; color: #8fa3aa; font-variant-numeric: tabular-nums; }
+.hud-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; margin: 0; }
+.hud-kpis dt { color: #8fa3aa; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+.hud-kpis dd { margin: 0; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hud-vistas { right: 10px; top: 10px; display: flex; gap: 4px; padding: 4px; pointer-events: auto; }
+.hud-vistas button { font-size: 12px; padding: 4px 10px; border-radius: 6px; background: transparent; color: #e6eef0; border-color: rgba(255, 255, 255, 0.18); }
+.hud-vistas button:hover { background: rgba(255, 255, 255, 0.1); }
+.hud-escala { left: 10px; bottom: 10px; width: 210px; }
+.rampa { height: 10px; border-radius: 3px; margin: 5px 0 3px; }
+.rampa-marcas { display: flex; justify-content: space-between; color: #8fa3aa; font-variant-numeric: tabular-nums; }
+.hud-nota { right: 10px; bottom: 10px; max-width: 300px; color: #8fa3aa; font-size: 11px; line-height: 1.35; }
+@media (min-width: 801px) {
+  .grade { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+  #cartao3d { order: -1; }
+  .grade .inteiro ~ section { grid-column: auto; }
+}
+@media (max-width: 800px) {
+  .cena3d { height: 420px; }
+  .hud-nota { display: none; }
+  .hud-kpis, .hud-nivel span { display: none; }
+  .hud-topo { min-width: 0; top: 52px; }
+  .hud-nivel { margin-bottom: 0; }
+}

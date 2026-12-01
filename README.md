@@ -56,7 +56,7 @@ A demonstração roda 120 dias de uma estação chuvosa simulada em quatro cená
 
 Em cada momento o painel mostra o nível, o motivo, a ação, os três sinais com seus limites, o perfil de deslocamento ao longo do furo e o registro das mudanças de nível.
 
-A encosta em 3D é um corte esquemático que gira e aproxima com o mouse. Ela mostra a água subindo no solo, a massa de terra andando sobre a superfície de ruptura e os sensores do furo coloridos pelo deslocamento, tudo sincronizado com o dia escolhido. A forma é ilustrativa e o deslocamento é ampliado 150 vezes para ficar visível.
+A encosta em 3D gira, aproxima e tem três vistas prontas (perspectiva, corte e planta). Ela mostra o relevo com curvas de nível, o corte com as camadas do terreno, a água subindo no solo, a massa de terra andando sobre a superfície de ruptura e um mapa de calor do deslocamento medido pelos sensores do furo, tudo sincronizado com o dia escolhido. A forma é ilustrativa, o relevo é gerado por ruído e o deslocamento é ampliado 150 vezes para ficar visível.
 
 ## Como executar
 
@@ -95,7 +95,7 @@ node scripts/avaliar.js 300
 | `scripts/avaliar.js` | Roda a avaliação pela linha de comando |
 | `demo/`, `avaliacao/`, `index.html` | As páginas do painel, da avaliação e do projeto |
 | `tests/` | 23 testes das regras, dos cenários e da avaliação |
-| `vendor/three/` | Three.js 0.170.0 (licença MIT), copiado sem alterações. Origem em `vendor/three/ORIGEM.md` |
+| `vendor/three/` | Three.js 0.170.0 (licença MIT), copiado da distribuição oficial. Origem em `vendor/three/ORIGEM.md` |
 
 ## Documentação
 
