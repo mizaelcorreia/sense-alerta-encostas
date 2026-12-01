@@ -103,6 +103,7 @@ node scripts/avaliar.js 300
 - [Como os cinco níveis são calculados](docs/niveis.md): sinais, limites, regras e tratamento de dado ausente.
 - [O simulador](docs/simulador.md): as equações de chuva, água e movimento.
 - [Avaliação em massa](docs/avaliacao.md): método, resultado e limites.
+- [Fontes de dados e roteiro de IA](docs/integracoes-e-ia.md): o que já foi testado, integrações planejadas e os oito pontos de IA.
 - [Próximos passos](docs/proximos-passos.md).
 
 ### O simulador, em poucas linhas
@@ -111,6 +112,10 @@ node scripts/avaliar.js 300
 - Quando a água passa de um nível crítico, a encosta anda. Quanto mais água, mais rápido.
 - No cenário de ruptura, o deslocamento acumulado enfraquece a encosta e o movimento acelera até romper. A ruptura corta a corrente de sensores.
 - Cada sensor lê o deslocamento na sua profundidade, com ruído. Acima da faixa de ruptura o solo anda junto, abaixo fica parado.
+
+## Fontes de dados e roteiro de IA
+
+Hoje a demonstração roda só com dados simulados e regras fixas, sem conexão externa e sem modelo de aprendizado de máquina. O documento [docs/integracoes-e-ia.md](docs/integracoes-e-ia.md) separa o que já foi testado fora deste repositório (Sentinel-1 e Sentinel-2 em taludes reais, com resultado que justifica medir dentro do terreno), as integrações planejadas (Cemaden, ANA, INMET, SGB, NASA GPM, NISAR e processamento de borda no gateway) e um roteiro de IA em oito pontos, em que a IA aconselha e as regras e as pessoas decidem.
 
 ## Limites desta demonstração
 

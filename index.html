@@ -77,6 +77,14 @@
     </section>
 
     <section class="secao">
+      <h2 class="titulo">Fontes de dados e roteiro de IA</h2>
+      <p class="descricao"><b>Hoje:</b> a demonstração usa só dados simulados e regras fixas. Não há conexão externa nem modelo de IA no código.</p>
+      <p class="descricao"><b>Já testado fora deste repositório:</b> nove anos de imagens Sentinel-2 e radar Sentinel-1 sobre taludes reais de rodovia. O satélite não enxergou o movimento lento e ficou até 85 dias sem imagem limpa na estação chuvosa. Por isso o Sense mede dentro do terreno.</p>
+      <p class="descricao"><b>Integrações planejadas:</b> chuva do Cemaden, da ANA e do INMET, cartas de suscetibilidade do SGB (antigo CPRM), chuva por satélite da NASA (GPM), radar NISAR e processamento de borda no gateway (por exemplo NVIDIA Jetson).</p>
+      <p class="descricao"><b>Roteiro de IA em oito pontos:</b> modelo contra regras, previsão de dias até a ruptura, detector de sensor com defeito, explicação do alerta, assistente em linguagem natural, relatório do turno, priorização da inspeção e previsão de 72 horas. A IA aconselha, as regras e as pessoas decidem. <a href="https://github.com/mizaelcorreia/sense-alerta-encostas/blob/main/docs/integracoes-e-ia.md">Leia o detalhe.</a></p>
+    </section>
+
+    <section class="secao">
       <h2 class="titulo">Em que ponto estamos</h2>
       <div class="cartao">
         <p>O Sense é um projeto da COLI em fase de protótipo. A demonstração deste site roda com dados simulados por um modelo simples de chuva, água e movimento, com limites ilustrativos. Ela mostra como o painel decide. Ainda não há encosta real instrumentada, e os limites de cada nível serão calibrados no primeiro piloto.</p>
