@@ -147,3 +147,8 @@ html.escuro header.topo { background: #0e161a; }
   .hud-topo { min-width: 0; top: 52px; }
   .hud-nivel { margin-bottom: 0; }
 }
+
+.rotulo3d.furo { pointer-events: auto; cursor: pointer; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rotulo3d.furo:hover { border-color: rgba(255, 255, 255, 0.55); }
+.rotulo3d.furo.ativo { border-color: #2fd6a3; color: #2fd6a3; }
+#nota-furo { font-size: 0.85rem; color: var(--suave); margin: 8px 0 0; }

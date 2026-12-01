@@ -56,7 +56,7 @@ A demonstração roda 120 dias de uma estação chuvosa simulada em quatro cená
 
 Em cada momento o painel mostra o nível, o motivo, a ação, os três sinais com seus limites, o perfil de deslocamento ao longo do furo e o registro das mudanças de nível.
 
-A encosta em 3D gira, aproxima e tem três vistas prontas (perspectiva, corte e planta). Ela mostra o relevo com curvas de nível, o corte com as camadas do terreno, a água subindo no solo, a massa de terra andando sobre a superfície de ruptura e um mapa de calor do deslocamento medido pelos sensores do furo, tudo sincronizado com o dia escolhido. A forma é ilustrativa, o relevo é gerado por ruído e o deslocamento é ampliado 150 vezes para ficar visível.
+A encosta em 3D gira, aproxima e tem três vistas prontas (perspectiva, corte e planta). Ela mostra o relevo com curvas de nível, o corte com as camadas do terreno, a água subindo no solo, a massa de terra andando sobre a superfície de ruptura e um mapa de calor do deslocamento medido pelos sensores do furo, tudo sincronizado com o dia escolhido. A encosta tem cinco furos instrumentados (F1 a F5). O F1 é o furo do simulador e define o nível. Os outros quatro repetem a leitura do F1 multiplicada por um fator de posição (1 no meio do escorregamento, 0 fora dele), e um clique no rótulo mostra o perfil do furo escolhido. Com chuva, o céu fecha e a chuva aparece na cena. A forma é ilustrativa, o relevo é gerado por ruído e o deslocamento é ampliado 150 vezes para ficar visível.
 
 ## Como executar
 

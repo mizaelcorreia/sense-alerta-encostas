@@ -11,6 +11,9 @@ export const RAMPA = ["#1b3a8a", "#19b5c8", "#4fd06b", "#f3d23b", "#e5352b"];
 const X0 = -60, X1 = 60, Z0 = -70, BASE = -16; // metros
 const NX = 220, NZ = 130;
 const X_FURO = -4;
+// Furos extras, fora do corte. O F1 é o furo do simulador. Os outros repetem a leitura do F1
+// multiplicada por um fator de posição (1 no meio do escorregamento, 0 fora dele).
+const FUROS_EXTRAS = [["F2", 4, -10], ["F3", -12, -14], ["F4", 16, -16], ["F5", -20, -50]];
 const XA = -22, XB = 26; // início e fim da superfície de ruptura no eixo
 const RAIO_Z = 26; // meia largura do escorregamento
 
@@ -82,16 +85,22 @@ function linha(pontos, cor, tracejada = false) {
 }
 
 const SOMBREADOR_V = `
-  attribute float calor;
-  varying float vAlt; varying float vCalor; varying vec3 vN; varying vec3 vPos;
+  attribute float calor; attribute float sombra;
+  varying float vAlt; varying float vCalor; varying vec3 vN; varying vec3 vPos; varying float vSombra;
   void main() {
-    vAlt = position.y; vCalor = calor; vPos = position;
+    vAlt = position.y; vCalor = calor; vPos = position; vSombra = sombra;
     vN = normal.y < 0.0 ? -normal : normal;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
 const SOMBREADOR_F = `
   uniform vec3 uLuz; uniform vec3 uRampa[5]; uniform float uChuva;
-  varying float vAlt; varying float vCalor; varying vec3 vN; varying vec3 vPos;
+  varying float vAlt; varying float vCalor; varying vec3 vN; varying vec3 vPos; varying float vSombra;
+  float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float n2(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int k = 0; k < 4; k++) { s += a * n2(p); p *= 2.03; a *= 0.5; } return s; }
   vec3 rampa(float v) {
     float t = clamp(v, 0.0, 1.0) * 4.0; int i = int(min(floor(t), 3.0));
     return mix(uRampa[i], uRampa[i + 1], t - float(i));
@@ -102,22 +111,27 @@ const SOMBREADOR_F = `
   }
   void main() {
     vec3 n = normalize(vN);
-    float luz = 0.30 + 0.80 * max(dot(n, normalize(uLuz)), 0.0);
+    float luz = 0.34 + 0.86 * max(dot(n, normalize(uLuz)), 0.0) * vSombra;
     float inclinacao = 1.0 - n.y;
-    vec3 cor = mix(vec3(0.26, 0.35, 0.32), vec3(0.52, 0.61, 0.54), smoothstep(0.0, 46.0, vAlt));
-    cor = mix(cor, vec3(0.46, 0.42, 0.36), smoothstep(0.25, 0.55, inclinacao));
+    // Textura procedural: grama com manchas e terra exposta onde o terreno é mais íngreme.
+    float g = fbm(vPos.xz * 0.32);
+    float fino = n2(vPos.xz * 3.1);
+    vec3 grama = mix(vec3(0.17, 0.28, 0.14), vec3(0.38, 0.47, 0.22), g) * (0.84 + 0.32 * fino);
+    grama = mix(grama, grama * vec3(1.12, 1.08, 0.92), smoothstep(10.0, 46.0, vAlt));
+    vec3 terra = mix(vec3(0.40, 0.29, 0.20), vec3(0.58, 0.46, 0.33), fbm(vPos.xz * 0.9 + 7.0)) * (0.88 + 0.24 * fino);
+    vec3 cor = mix(grama, terra, smoothstep(0.20, 0.46, inclinacao + 0.30 * (g - 0.5)));
     cor *= luz;
-    cor = mix(cor, vec3(0.62, 0.72, 0.70), 0.30 * curva(2.0, 1.0));
-    cor = mix(cor, vec3(0.85, 0.93, 0.90), 0.55 * curva(10.0, 1.3));
+    cor = mix(cor, vec3(0.62, 0.72, 0.70), 0.16 * curva(2.0, 1.0));
+    cor = mix(cor, vec3(0.88, 0.95, 0.92), 0.42 * curva(10.0, 1.3));
     float a = smoothstep(0.015, 0.10, vCalor);
     cor = mix(cor, rampa(vCalor) * (0.55 + 0.45 * luz), 0.88 * a);
-    cor = mix(cor, cor * vec3(0.80, 0.88, 1.0), 0.25 * uChuva);
-    float neblina = smoothstep(120.0, 260.0, length(vPos - cameraPosition));
-    cor = mix(cor, vec3(0.05, 0.08, 0.10), neblina);
+    cor = mix(cor, cor * vec3(0.66, 0.76, 0.92), 0.40 * uChuva);
+    float neblina = smoothstep(130.0, 330.0, length(vPos - cameraPosition)) * (0.55 + 0.35 * uChuva);
+    cor = mix(cor, vec3(0.17, 0.25, 0.29), neblina);
     gl_FragColor = vec4(cor, 1.0);
   }`;
 
-export function criarCena(container, { nos, zonaRuptura }) {
+export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   container.appendChild(renderer.domElement);
@@ -161,6 +175,20 @@ export function criarCena(container, { nos, zonaRuptura }) {
   const gTerreno = new THREE.BufferGeometry();
   gTerreno.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   gTerreno.setAttribute("calor", new THREE.BufferAttribute(calor, 1));
+  // Sombra suave pré-calculada: marcha do ponto em direção ao sol sobre o relevo.
+  const SOL = new THREE.Vector3(-0.45, 0.75, 0.5).normalize();
+  const sombra = new Float32Array(nV);
+  for (let k = 0; k < nV; k++) {
+    const bx = base[k * 3], by = base[k * 3 + 1], bz = base[k * 3 + 2];
+    let s = 1;
+    for (let t = 2; t < 42 && s > 0.02; t += 3.2) {
+      const px = bx + SOL.x * t, pz = bz + SOL.z * t;
+      if (px < X0 || px > X1 || pz < Z0 || pz > 0) break;
+      s = Math.min(s, (5 * (by + SOL.y * t - terreno(px, pz) + 0.6)) / t);
+    }
+    sombra[k] = 0.42 + 0.58 * Math.max(0, Math.min(1, s));
+  }
+  gTerreno.setAttribute("sombra", new THREE.BufferAttribute(sombra, 1));
   gTerreno.setIndex(idx);
   gTerreno.computeVertexNormals();
   const mTerreno = new THREE.ShaderMaterial({
@@ -174,6 +202,25 @@ export function criarCena(container, { nos, zonaRuptura }) {
     },
   });
   cena.add(new THREE.Mesh(gTerreno, mTerreno));
+
+  // Céu: cúpula com horizonte enevoado e brilho do sol.
+  const mCeu = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false,
+    uniforms: { uSol: { value: SOL }, uChuva: { value: 0 } },
+    vertexShader: "varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform vec3 uSol; uniform float uChuva; varying vec3 vD;
+      void main() {
+        vec3 d = normalize(vD);
+        vec3 zenite = vec3(0.03, 0.08, 0.14), horizonte = vec3(0.24, 0.35, 0.40), chao = vec3(0.03, 0.05, 0.06);
+        vec3 cor = d.y > 0.0 ? mix(horizonte, zenite, pow(d.y, 0.42)) : mix(horizonte, chao, smoothstep(0.0, -0.45, d.y));
+        cor += vec3(0.42, 0.34, 0.20) * pow(max(dot(d, uSol), 0.0), 18.0) * (1.0 - uChuva);
+        cor = mix(cor, vec3(0.13, 0.17, 0.20), 0.65 * uChuva * smoothstep(-0.05, 0.3, d.y));
+        gl_FragColor = vec4(cor, 1.0);
+      }`,
+  });
+  const ceu = new THREE.Mesh(new THREE.SphereGeometry(640, 32, 16), mCeu);
+  ceu.renderOrder = -1;
+  cena.add(ceu);
 
   // Rodovia no corte ao pé da encosta.
   const yEstrada = perfil(38) + 0.12;
@@ -228,6 +275,19 @@ export function criarCena(container, { nos, zonaRuptura }) {
   caixa.add(corpo, mastro);
   cena.add(caixa);
 
+  // Furos extras: cabeça na superfície e um marcador com a cor do deslocamento.
+  const extras = FUROS_EXTRAS.map(([nome, x, z]) => {
+    const g = new THREE.Group();
+    const c2 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 1.4), liso(0x14b88a)); c2.position.y = 0.55;
+    const m2 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 4.2, 6), liso(0xdfe7ea)); m2.position.y = 2.6;
+    const farol = new THREE.Mesh(new THREE.SphereGeometry(1.05, 18, 12), new THREE.MeshBasicMaterial()); farol.position.y = 5.2;
+    g.add(c2, m2, farol);
+    cena.add(g);
+    return { nome, x, z, y: terreno(x, z), w: peso(x, z), g, farol };
+  });
+  const furos = [{ nome: "F1", w: 1 }, ...extras];
+  let escolhido = 0;
+
   // Vetores de movimento sobre a massa.
   const setas = [];
   for (const [fx, fz] of [[0.2, -4], [0.2, -15], [0.4, -3], [0.4, -12], [0.4, -20], [0.6, -4], [0.6, -13], [0.6, -21], [0.8, -5], [0.8, -13]]) {
@@ -246,17 +306,20 @@ export function criarCena(container, { nos, zonaRuptura }) {
   grade.position.y = BASE - 0.1;
   cena.add(grade);
   const N_GOTAS = 900;
-  const gotas = new Float32Array(N_GOTAS * 3);
-  for (let i = 0; i < N_GOTAS; i++) gotas.set([X0 + Math.random() * (X1 - X0), 5 + Math.random() * 70, Z0 * Math.random()], i * 3);
+  const gotas = new Float32Array(N_GOTAS * 6);
+  for (let i = 0; i < N_GOTAS; i++) {
+    const x = X0 + Math.random() * (X1 - X0), y = 5 + Math.random() * 70, z = Z0 * Math.random();
+    gotas.set([x, y, z, x + 0.5, y - 2.6, z], i * 6);
+  }
   const gChuva = new THREE.BufferGeometry();
   gChuva.setAttribute("position", new THREE.BufferAttribute(gotas, 3));
-  const chuva = new THREE.Points(gChuva, new THREE.PointsMaterial({ color: 0x9fd0ff, size: 0.45, transparent: true, opacity: 0.7 }));
+  const chuva = new THREE.LineSegments(gChuva, new THREE.LineBasicMaterial({ color: 0xa9d4ff, transparent: true, opacity: 0.42 }));
   chuva.visible = false;
   cena.add(chuva);
 
   // Rótulos em HTML presos a pontos da cena.
   const rotulos = [
-    ["Furo com sensores", new THREE.Vector3(X_FURO, topoFuro + 5, 0.4)],
+    ["F1", new THREE.Vector3(X_FURO, topoFuro + 5, 0.4)],
     ["Superfície de ruptura", new THREE.Vector3(14, ruptura(14) - 1.2, 0.3)],
     ["Rodovia", new THREE.Vector3(38, yEstrada + 2.5, -18)],
     ["Solo", new THREE.Vector3(-50, noEixo(-50) - 2, 0.3)],
@@ -271,6 +334,26 @@ export function criarCena(container, { nos, zonaRuptura }) {
     return { e, ponto, texto };
   });
   const rotuloAgua = rotulos[rotulos.length - 1];
+  // Rótulos dos furos: mostram a leitura e podem ser clicados.
+  const rotulosFuro = [rotulos[0], ...extras.map((f) => {
+    const e = document.createElement("div");
+    e.className = "rotulo3d";
+    container.appendChild(e);
+    const r = { e, ponto: new THREE.Vector3(f.x, f.y + 8, f.z), texto: f.nome };
+    rotulos.push(r);
+    return r;
+  })];
+  function escolher(i) {
+    escolhido = i;
+    rotulosFuro.forEach((r, k) => r.e.classList.toggle("ativo", k === i));
+    aoEscolherFuro?.({ nome: furos[i].nome, fator: furos[i].w });
+  }
+  rotulosFuro.forEach((r, i) => {
+    r.e.classList.add("furo");
+    r.e.title = "Ver o perfil deste furo";
+    r.e.addEventListener("click", () => escolher(i));
+  });
+  rotulosFuro[0].e.classList.add("ativo");
 
   let sujo = false, ultimaAgua = 0.5, animacao = null;
   const v3 = new THREE.Vector3();
@@ -318,6 +401,15 @@ export function criarCena(container, { nos, zonaRuptura }) {
     });
     caixa.position.set(X_FURO + tx, topoFuro + ty, 0.2);
     rotulos[0].ponto.set(X_FURO + tx, topoFuro + ty + 5.2, 0.4);
+    const semDado = validos.length === 0;
+    const leitura = (w) => (semDado ? "sem dado" : `${(mm * w).toFixed(1).replace(".", ",")} mm`);
+    rotulosFuro[0].e.textContent = `F1 · ${leitura(1)}`;
+    extras.forEach((f, i) => {
+      f.g.position.set(f.x + 0.82 * U * f.w, f.y - 0.57 * U * f.w, f.z);
+      if (semDado) f.farol.material.color.set(0x6b7280); else corDaRampa((mm * f.w) / ESCALA_MM, f.farol.material.color);
+      rotulosFuro[i + 1].ponto.set(f.x + 0.82 * U * f.w, f.y - 0.57 * U * f.w + 8, f.z);
+      rotulosFuro[i + 1].e.textContent = `${f.nome} · ${leitura(f.w)}`;
+    });
 
     // Vetores: comprimento pela velocidade medida.
     const vel = Number.isNaN(velocidade) ? 0 : Math.max(0, velocidade);
@@ -333,8 +425,9 @@ export function criarCena(container, { nos, zonaRuptura }) {
     }
 
     chuva.visible = chuvaMmH > 0.05;
-    gChuva.setDrawRange(0, Math.min(N_GOTAS, Math.round(chuvaMmH * 220)));
+    gChuva.setDrawRange(0, 2 * Math.min(N_GOTAS, Math.round(chuvaMmH * 220)));
     mTerreno.uniforms.uChuva.value = Math.min(1, chuvaMmH / 3);
+    mCeu.uniforms.uChuva.value = Math.min(1, chuvaMmH / 3);
   }
 
   function irPara(nome) {
@@ -365,8 +458,9 @@ export function criarCena(container, { nos, zonaRuptura }) {
     }
     if (chuva.visible) {
       for (let i = 0; i < N_GOTAS; i++) {
-        gotas[i * 3 + 1] -= 1.6;
-        if (gotas[i * 3 + 1] < 4) gotas[i * 3 + 1] = 60 + Math.random() * 20;
+        let y = gotas[i * 6 + 1] - 1.9;
+        if (y < 4) y = 60 + Math.random() * 20;
+        gotas[i * 6 + 1] = y; gotas[i * 6 + 4] = y - 2.6;
       }
       gChuva.attributes.position.needsUpdate = true;
     }

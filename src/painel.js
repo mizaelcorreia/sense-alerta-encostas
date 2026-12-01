@@ -12,6 +12,7 @@ const el = {
 };
 
 let sim, linha, lista, serie, t = 0, tocando = false, ultimoQuadro = 0, cena = null;
+let furoAtivo = { nome: "F1", fator: 1 };
 
 const nivelDe = (id) => (id === null ? SEM_NIVEL : NIVEIS[id]);
 const css = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
@@ -111,7 +112,7 @@ function desenharFaixa() {
 
 function desenharFuro() {
   const { c, largura, altura } = preparar(el.furo, 300);
-  const p = perfil(sim, t);
+  const p = perfil(sim, t).map((v) => v * furoAtivo.fator);
   const validos = p.filter((v) => !Number.isNaN(v));
   const maximo = Math.max(5, ...validos) * 1.15;
   const esq = 44, dir = largura - 12, topo = 22, base = altura - 10;
@@ -261,7 +262,17 @@ carregar();
 // A cena 3D é carregada à parte. Se o navegador não tiver WebGL, o painel segue sem ela.
 import("./cena3d.js")
   .then(({ criarCena, EXAGERO, RAMPA }) => {
-    cena = criarCena($("cena3d"), { nos: sim.nos, zonaRuptura: FURO.zonaRuptura_m });
+    cena = criarCena($("cena3d"), {
+      nos: sim.nos, zonaRuptura: FURO.zonaRuptura_m,
+      aoEscolherFuro: (f) => {
+        furoAtivo = f;
+        $("titulo-furo").textContent = `Furo ${f.nome} · deslocamento por profundidade`;
+        $("nota-furo").textContent = f.nome === "F1"
+          ? "F1 é o furo do simulador e é ele que define o nível. Clique em outro furo na encosta 3D para ver o perfil."
+          : `${f.nome}: leitura derivada do F1 por um fator de posição de ${num(f.fator, 2)} (1 no meio do escorregamento, 0 fora dele).`;
+        desenharFuro();
+      },
+    });
     $("exagero").textContent = EXAGERO;
     $("rampa").style.background = `linear-gradient(90deg, ${RAMPA.join(", ")})`;
     for (const b of document.querySelectorAll("[data-vista]")) b.addEventListener("click", () => cena.irPara(b.dataset.vista));
