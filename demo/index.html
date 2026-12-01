@@ -5,26 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sense · painel de alerta de encostas (demonstração)</title>
   <meta name="description" content="Demonstração do painel do Sense: cinco níveis de alerta para uma encosta instrumentada, com dados simulados.">
-  <link rel="stylesheet" href="../estilo.css?v=9">
+  <link rel="stylesheet" href="../estilo.css?v=10">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d171c'/%3E%3Cpath d='M4 24 L13 10 L19 17 L23 13 L28 24 Z' fill='%232fd6a3'/%3E%3Ccircle cx='23' cy='8' r='3' fill='%23ef8a17'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0d171c">
 </head>
 <body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  <noscript><p style="padding:16px">Esta demonstração precisa de JavaScript ligado no navegador.</p></noscript>
   <header class="topo">
     <div class="largura">
       <a class="marca" href="../">Sense <span>· COLI</span></a>
       <span class="selo">Demonstração com dados simulados · <a href="../avaliacao/">ver a avaliação</a></span>
     </div>
   </header>
-  <main class="largura">
+  <main class="largura" id="conteudo">
     <div class="so-impressao"><h1>Sense · laudo de situação da encosta</h1><p id="cabecalho-laudo"></p></div>
     <div class="controles">
       <label for="cenario">Cenário</label>
       <select id="cenario"></select>
-      <button id="tocar" class="principal" type="button">Reproduzir</button>
+      <button id="tocar" class="principal" type="button" title="Reproduzir ou pausar (Espaço)">Reproduzir</button>
       <button id="relatorio" type="button" title="Abre a impressão do navegador. Escolha Salvar como PDF.">Relatório PDF</button>
+      <label for="perfil" title="Demonstração de controle de acesso por papel. Não há login.">Perfil</label>
+      <select id="perfil" title="Demonstração de controle de acesso por papel. Não há login.">
+        <option value="engenheiro">Engenheiro geotécnico</option>
+        <option value="operador">Operador da concessionária</option>
+        <option value="defesa">Defesa Civil</option>
+      </select>
+      <button id="compartilhar" type="button" title="Copia o link deste cenário">Compartilhar</button>
       <input id="tempo" type="range" min="0" value="0" step="1" aria-label="Momento da simulação">
       <span id="relogio" class="relogio"></span>
     </div>
     <p id="descricao" class="descricao"></p>
+    <p class="atalhos">Atalhos: <kbd>Espaço</kbd> reproduz ou pausa · <kbd>←</kbd> <kbd>→</kbd> 6 horas · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> vistas · <kbd>T</kbd> passeio · <kbd>F</kbd> tela cheia</p>
 
     <div class="grade">
       <section class="cartao" aria-live="polite">
@@ -40,12 +52,14 @@
         <p id="motivos" class="motivos"></p>
         <p id="ia" class="motivos ia"></p>
         <p id="aviso" class="aviso" hidden></p>
+        <p class="aviso so-defesa" id="area-afetada"></p>
+        <p class="nota-perfil" id="nota-perfil"></p>
         <div id="sinais"></div>
       </section>
 
       <section class="cartao" id="cartao3d">
         <h2>Encosta monitorada · modelo 3D esquemático</h2>
-        <div id="cena3d" class="cena3d">
+        <div id="cena3d" role="img" aria-label="Encosta em 3D com cinco furos instrumentados, gateway e rodovia. Ilustração sincronizada com o painel." class="cena3d">
           <div class="hud hud-topo">
             <div class="hud-nivel"><i id="hud-cor"></i><b id="hud-nome"></b><span id="hud-tempo"></span></div>
             <dl class="hud-kpis">
@@ -56,10 +70,11 @@
             </dl>
           </div>
           <div class="hud hud-vistas" role="group" aria-label="Vistas da câmera">
-            <button type="button" data-vista="perspectiva">Perspectiva</button>
-            <button type="button" data-vista="corte">Corte</button>
-            <button type="button" data-vista="planta">Planta</button>
-            <button type="button" data-tour>Tour</button>
+            <button type="button" data-vista="perspectiva" title="Vista em perspectiva (1)">Perspectiva</button>
+            <button type="button" data-vista="corte" title="Corte geológico (2)">Corte</button>
+            <button type="button" data-vista="planta" title="Vista de cima (3)">Planta</button>
+            <button type="button" data-tour title="Passeio de câmera pelas três vistas (T)">Tour</button>
+            <button type="button" data-cheia title="Tela cheia (F)" aria-label="Tela cheia">⛶</button>
           </div>
           <div class="hud hud-camadas" role="group" aria-label="Camadas da cena">
             <b>Camadas</b>
@@ -75,7 +90,8 @@
             <div class="rampa" id="rampa"></div>
             <div class="rampa-marcas"><span>0</span><span>10</span><span>20</span><span>30+</span></div>
           </div>
-          <div class="hud hud-nota">Ilustração. Cinco furos (F1 a F5) enviam os dados ao gateway, que manda para a nuvem. Clique no rótulo de um furo para ver o perfil. Relevo gerado por ruído, movimento ampliado <span id="exagero">150</span>× no desenho. Arraste para girar, role para aproximar.</div>
+          <div class="hud hud-nota">Ilustração. Cinco furos (F1 a F5) enviam os dados ao gateway, que manda para a nuvem. Clique no rótulo de um furo para ver o perfil. Relevo gerado por ruído, movimento ampliado <span id="exagero">150</span>× no desenho. Arraste para girar, role para aproximar. <span id="fps"></span></div>
+          <div class="carregando" id="carregando">Carregando a encosta 3D…</div>
         </div>
       </section>
 
@@ -90,7 +106,7 @@
         <div id="legenda" class="legenda"></div>
       </section>
 
-      <section class="cartao">
+      <section class="cartao" id="cartao-furo">
         <h2 id="titulo-furo">Furo F1 · deslocamento por profundidade</h2>
         <canvas id="furo"></canvas>
         <p class="nota" id="nota-furo">F1 é o furo do simulador e é ele que define o nível. Clique em outro furo na encosta 3D para ver o perfil.</p>
@@ -114,6 +130,6 @@
   <footer>
     <div class="largura">Os dados são gerados por um simulador simples e os limites são ilustrativos. Nada aqui descreve uma encosta real.</div>
   </footer>
-  <script type="module" src="../src/painel.js?v=9"></script>
+  <script type="module" src="../src/painel.js?v=10"></script>
 </body>
 </html>

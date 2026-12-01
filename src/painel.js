@@ -211,6 +211,9 @@ function desenhar() {
     const alarme = agora.nivel >= 4;
     avisoEl.textContent = `✉ Mensagem simulada em ${rotuloTempo(ultimoAviso.t)}: ${alarme ? "responsável pela interdição e Defesa Civil avisados do Alarme" : "engenheiro responsável e equipe de vistoria avisados do Alerta"}. Nada é enviado de verdade nesta demonstração.`;
   }
+  $("area-afetada").textContent = agora.nivel !== null && agora.nivel >= 3
+    ? "Área afetada (ilustrativa): rodovia ao pé da encosta, nos dois sentidos, e a faixa de 50 m abaixo do corte."
+    : "Área afetada (ilustrativa): nenhuma restrição no momento.";
   $("cabecalho-laudo").textContent = `Cenário: ${sim.cenario.nome}. Momento: ${rotuloTempo(t)}. Dados simulados, laudo ilustrativo.`;
   desenharFicha();
   // Segunda opinião do modelo estatístico. Ele aconselha, o nível acima vem das regras.
@@ -303,7 +306,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", des
 carregar();
 
 // A cena 3D é carregada à parte. Se o navegador não tiver WebGL, o painel segue sem ela.
-import("./cena3d.js?v=9")
+import("./cena3d.js?v=10")
   .then(({ criarCena, EXAGERO, RAMPA }) => {
     cena = criarCena($("cena3d"), {
       nos: sim.nos, zonaRuptura: FURO.zonaRuptura_m,
@@ -332,11 +335,75 @@ import("./cena3d.js?v=9")
     for (const b of document.querySelectorAll("[data-vista]")) b.addEventListener("click", () => cena.irPara(b.dataset.vista));
     document.querySelector("[data-tour]")?.addEventListener("click", () => cena.tour());
     desenhar();
+    $("carregando")?.remove();
+    document.querySelector("[data-cheia]")?.addEventListener("click", telaCheia);
     // Abertura: sem cenário escolhido no endereço, a história da ruptura começa sozinha. "Pausar" interrompe.
-    if (!new URLSearchParams(location.search).has("cenario") && sim.horaRuptura !== null) {
+    const poucoMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!poucoMovimento && !new URLSearchParams(location.search).has("cenario") && sim.horaRuptura !== null) {
       t = Math.max(0, sim.horaRuptura - 330);
       passo = 1; pararEm = sim.horaRuptura + 30;
       alternar(true);
     }
   })
   .catch(() => { $("cartao3d").hidden = true; });
+
+// Perfil de acesso (demonstração, sem login): cada papel vê o que precisa para decidir.
+const PERFIS = {
+  engenheiro: "Perfil Engenheiro geotécnico: vê tudo, incluindo perfil dos furos, ficha técnica e modelo de apoio.",
+  operador: "Perfil Operador da concessionária: vê o nível, a ação, os sinais e o registro. Demonstração, sem login.",
+  defesa: "Perfil Defesa Civil: vê o nível, o aviso, a área afetada e o registro. Demonstração, sem login.",
+};
+function aplicarPerfil() {
+  const p = $("perfil").value;
+  document.body.dataset.perfil = p;
+  $("nota-perfil").textContent = PERFIS[p];
+  desenhar();
+}
+$("perfil").addEventListener("change", aplicarPerfil);
+aplicarPerfil();
+
+// Tela cheia da encosta 3D.
+function telaCheia() {
+  const alvo = $("cena3d");
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else alvo.requestFullscreen?.().catch(() => {});
+}
+
+// Link do cenário atual.
+$("compartilhar").addEventListener("click", async () => {
+  const b = $("compartilhar");
+  const link = `${location.origin}${location.pathname}?cenario=${el.cenario.value}`;
+  try { await navigator.clipboard.writeText(link); b.textContent = "Link copiado"; }
+  catch { b.textContent = "Copie da barra de endereço"; history.replaceState(null, "", link); }
+  setTimeout(() => { b.textContent = "Compartilhar"; }, 2200);
+});
+
+// Atalhos de teclado.
+document.addEventListener("keydown", (ev) => {
+  const alvo = ev.target;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || alvo.tagName === "SELECT" || alvo.tagName === "TEXTAREA" || (alvo.tagName === "INPUT" && alvo.type !== "range" && alvo.type !== "checkbox")) return;
+  const tecla = ev.key.toLowerCase();
+  if (tecla === " ") { if (alvo.tagName === "BUTTON") return; ev.preventDefault(); alternar(); }
+  else if (tecla === "arrowleft" || tecla === "arrowright") {
+    if (alvo.tagName === "INPUT") return;
+    ev.preventDefault(); alternar(false);
+    t = Math.min(N_HORAS - 1, Math.max(0, t + (tecla === "arrowright" ? 6 : -6))); el.tempo.value = t; desenhar();
+  }
+  else if (tecla === "1") cena?.irPara("perspectiva");
+  else if (tecla === "2") cena?.irPara("corte");
+  else if (tecla === "3") cena?.irPara("planta");
+  else if (tecla === "t") cena?.tour();
+  else if (tecla === "f") telaCheia();
+});
+
+// Indicador de quadros por segundo da página.
+let quadrosContados = 0, ultimoSegundo = performance.now();
+(function contar(agora) {
+  quadrosContados++;
+  if (agora - ultimoSegundo >= 1000) {
+    const alvo = $("fps");
+    if (alvo) alvo.textContent = `${Math.round((quadrosContados * 1000) / (agora - ultimoSegundo))} quadros por segundo.`;
+    quadrosContados = 0; ultimoSegundo = agora;
+  }
+  requestAnimationFrame(contar);
+})(performance.now());

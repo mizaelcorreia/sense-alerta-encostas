@@ -1,5 +1,7 @@
 # Sense: alerta de deslizamento para encostas
 
+[![testes](https://github.com/mizaelcorreia/sense-alerta-encostas/actions/workflows/testes.yml/badge.svg)](https://github.com/mizaelcorreia/sense-alerta-encostas/actions/workflows/testes.yml) ![sem build](https://img.shields.io/badge/build-nenhum-2fd6a3) ![JavaScript puro](https://img.shields.io/badge/JavaScript-puro-f3d23b) ![dados](https://img.shields.io/badge/dados-simulados-8a8f98)
+
 Demonstração do painel do Sense, um sistema que mede a encosta por dentro e avisa antes de ela romper. Projeto da COLI inscrito no Hack Brasil 2026, na trilha Meio ambiente & economia verde (monitoramento ambiental e climático).
 
 - Página do projeto: https://mizaelcorreia.github.io/sense-alerta-encostas/
@@ -56,7 +58,7 @@ A demonstração roda 120 dias de uma estação chuvosa simulada em quatro cená
 
 Em cada momento o painel mostra o nível, o motivo, a ação, os três sinais com seus limites, o perfil de deslocamento ao longo do furo e o registro das mudanças de nível.
 
-A encosta em 3D gira, aproxima e tem três vistas prontas (perspectiva, corte e planta). Ela mostra o relevo com curvas de nível, o corte com as camadas do terreno, a água subindo no solo, a massa de terra andando sobre a superfície de ruptura e um mapa de calor do deslocamento medido pelos sensores do furo, tudo sincronizado com o dia escolhido. A encosta tem cinco furos instrumentados (F1 a F5). O F1 é o furo do simulador e define o nível. Os outros quatro repetem a leitura do F1 multiplicada por um fator de posição (1 no meio do escorregamento, 0 fora dele), e um clique no rótulo mostra o perfil do furo escolhido. Com chuva, o céu fecha e a chuva aparece na cena. Ao abrir a demonstração sem escolher cenário, a história da ruptura começa sozinha e para logo depois de a encosta romper. Na ruptura, a massa desce animada. A cena também tem árvores, pedras, trincas que abrem na crista, prismas, piezômetro, muro e canaleta no pé do corte, defensas, poças quando chove, nuvens, relâmpagos na chuva forte, viatura de inspeção a partir do nível Alerta e um passeio de câmera no botão Tour. Tudo isso é cenário ilustrativo. O painel também tem camadas que ligam e desligam (geologia, instrumentação, drenagem, rodovia, água e vegetação), ficha técnica ao clicar num furo ou no gateway, quantitativos da instrumentação, um aviso simulado de mensagem nos níveis Alerta e Alarme (nada é enviado) e o botão Relatório PDF, que gera um laudo de uma página pela impressão do navegador. Datas de instalação e bateria das fichas são fictícias. Os furos mandam os dados para um gateway com painel solar no alto da encosta, que envia para a nuvem, e há um pluviômetro ao lado. Carros e caminhões passam na rodovia e, no nível Alarme, o semáforo fica vermelho e a pista aparece interditada, como ilustração da decisão que cabe ao responsável. A forma é ilustrativa, o relevo é gerado por ruído e o deslocamento é ampliado 150 vezes para ficar visível.
+A encosta em 3D gira, aproxima e tem três vistas prontas (perspectiva, corte e planta). Ela mostra o relevo com curvas de nível, o corte com as camadas do terreno, a água subindo no solo, a massa de terra andando sobre a superfície de ruptura e um mapa de calor do deslocamento medido pelos sensores do furo, tudo sincronizado com o dia escolhido. A encosta tem cinco furos instrumentados (F1 a F5). O F1 é o furo do simulador e define o nível. Os outros quatro repetem a leitura do F1 multiplicada por um fator de posição (1 no meio do escorregamento, 0 fora dele), e um clique no rótulo mostra o perfil do furo escolhido. Com chuva, o céu fecha e a chuva aparece na cena. Ao abrir a demonstração sem escolher cenário, a história da ruptura começa sozinha e para logo depois de a encosta romper. Na ruptura, a massa desce animada. A cena também tem árvores, pedras, trincas que abrem na crista, prismas, piezômetro, muro e canaleta no pé do corte, defensas, poças quando chove, nuvens, relâmpagos na chuva forte, viatura de inspeção a partir do nível Alerta e um passeio de câmera no botão Tour. Tudo isso é cenário ilustrativo. O painel também tem camadas que ligam e desligam (geologia, instrumentação, drenagem, rodovia, água e vegetação), ficha técnica ao clicar num furo ou no gateway, quantitativos da instrumentação, um aviso simulado de mensagem nos níveis Alerta e Alarme (nada é enviado) e o botão Relatório PDF, que gera um laudo de uma página pela impressão do navegador. Datas de instalação e bateria das fichas são fictícias. Um seletor de perfil mostra a ideia de controle de acesso por papel: o Engenheiro geotécnico vê tudo, o Operador da concessionária vê nível, ação e sinais, e a Defesa Civil vê nível, aviso e área afetada. É demonstração, sem login. No fluxo previsto, o Alerta avisa o engenheiro e a vistoria, e o Alarme avisa o responsável pela interdição e a Defesa Civil, depois de um operador confirmar. Os furos mandam os dados para um gateway com painel solar no alto da encosta, que envia para a nuvem, e há um pluviômetro ao lado. Carros e caminhões passam na rodovia e, no nível Alarme, o semáforo fica vermelho e a pista aparece interditada, como ilustração da decisão que cabe ao responsável. A forma é ilustrativa, o relevo é gerado por ruído e o deslocamento é ampliado 150 vezes para ficar visível.
 
 ## Como executar
 
@@ -106,6 +108,7 @@ node scripts/avaliar.js 300
 - [Fontes de dados e roteiro de IA](docs/integracoes-e-ia.md): o que já foi testado, integrações planejadas e os oito pontos de IA.
 - [Modelo de apoio](docs/modelo.md): a regressão logística, o treino, o teste e os limites.
 - [Próximos passos](docs/proximos-passos.md).
+- [Como contribuir](CONTRIBUTING.md) e [histórico](CHANGELOG.md).
 
 ### O simulador, em poucas linhas
 
@@ -117,6 +120,27 @@ node scripts/avaliar.js 300
 ## Fontes de dados e roteiro de IA
 
 Hoje a demonstração roda só com dados simulados, sem conexão externa. O nível de alerta sai de regras fixas. Há também um modelo de apoio, uma regressão logística treinada em 400 estações simuladas e testada em outras 300 que ela nunca viu: avisou 18 de 19 rupturas com mediana de 5,0 dias de antecedência e 20 avisos falsos, contra 18 de 19, 3,8 dias e 7 avisos falsos do nível Alarme. Ele avisa mais cedo e erra mais, por isso aparece no painel só como segunda opinião ([docs/modelo.md](docs/modelo.md), `node scripts/treinar.js`). O documento [docs/integracoes-e-ia.md](docs/integracoes-e-ia.md) separa o que já foi testado fora deste repositório (Sentinel-1 e Sentinel-2 em taludes reais, com resultado que justifica medir dentro do terreno), as integrações planejadas (Cemaden, ANA, INMET, SGB, NASA GPM, NISAR e processamento de borda no gateway) e um roteiro de IA em oito pontos, em que a IA aconselha e as regras e as pessoas decidem.
+
+## O que é medido, o que é calculado e o que é cenário
+
+| Parte | O que é |
+|---|---|
+| Chuva, água e movimento do furo F1 | Saída do simulador, com falhas de sensor e de rede |
+| Nível de alerta e motivos | Regras fixas em `src/alerta.js` |
+| Números da avaliação | Refeitos por `npm run avaliar` |
+| Índice do modelo de apoio | Regressão logística treinada por `npm run treinar` |
+| Furos F2 a F5 | Leitura do F1 vezes um fator de posição |
+| Relevo, árvores, veículos, gateway, nuvem, fichas e avisos | Cenário ilustrativo |
+
+## Atalhos de teclado na demonstração
+
+| Tecla | Ação |
+|---|---|
+| Espaço | Reproduzir ou pausar |
+| Seta para a esquerda ou direita | Voltar ou avançar 6 horas |
+| 1, 2 e 3 | Vistas perspectiva, corte e planta |
+| T | Passeio de câmera |
+| F | Tela cheia da encosta 3D |
 
 ## Limites desta demonstração
 

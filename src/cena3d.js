@@ -153,7 +153,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   controles.maxPolarAngle = Math.PI * 0.53;
   controles.minDistance = 40;
   controles.maxDistance = 380;
-  controles.autoRotate = true;
+  controles.autoRotate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   controles.autoRotateSpeed = 0.35;
   controles.addEventListener("start", () => { controles.autoRotate = false; animacao = null; });
 
