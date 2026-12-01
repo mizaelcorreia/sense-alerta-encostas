@@ -21,28 +21,28 @@ export const FURO = {
 export const CENARIOS = {
   calmo: {
     nome: "Estação calma",
-    descricao: "Chuvas comuns. O painel deve ficar quase sempre em Normal.",
+    descricao: "Chove pouco. O painel fica quase sempre no verde.",
     tempestades: [],
     ruptura: false,
     falhas: [],
   },
   chuva: {
     nome: "Chuva forte, encosta resiste",
-    descricao: "Cinco dias de chuva forte. A água sobe, a encosta anda um pouco e para.",
+    descricao: "Cinco dias de chuva forte. A água sobe, a terra anda um pouco e para.",
     tempestades: [{ inicioDia: 52, duracaoDias: 5, mmPorDia: 62 }],
     ruptura: false,
     falhas: [],
   },
   ruptura: {
     nome: "Chuva forte, encosta rompe",
-    descricao: "A mesma chuva numa encosta mais fraca. O movimento acelera até romper.",
+    descricao: "A mesma chuva num morro mais fraco. A terra anda cada vez mais rápido, até cair.",
     tempestades: [{ inicioDia: 52, duracaoDias: 6, mmPorDia: 70 }],
     ruptura: true,
     falhas: [],
   },
   falha: {
     nome: "Chuva forte com falha de sensor",
-    descricao: "Um nó para de responder e a rede cai logo depois da chuva. Dado ausente não vira Normal.",
+    descricao: "Um sensor para de responder e a rede cai logo depois da chuva. Sem dado não é sinal verde.",
     tempestades: [{ inicioDia: 52, duracaoDias: 5, mmPorDia: 62 }],
     ruptura: false,
     falhas: [

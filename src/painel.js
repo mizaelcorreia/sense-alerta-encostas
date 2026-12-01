@@ -3,7 +3,7 @@ import { simular, CENARIOS, N_HORAS, FURO, perfil } from "./simulador.js";
 import { linhaDoTempo, eventos, NIVEIS, SEM_NIVEL, LIMITES, ESTADOS } from "./alerta.js";
 import { prever } from "./modelo.js";
 import { PESOS, CORTE } from "./modelo-pesos.js";
-import { iniciarOperacao, desenharOperacao } from "./operacao-ui.js?v=11";
+import { iniciarOperacao, desenharOperacao } from "./operacao-ui.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -308,7 +308,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", des
 carregar();
 
 // A cena 3D é carregada à parte. Se o navegador não tiver WebGL, o painel segue sem ela.
-import("./cena3d.js?v=10")
+import("./cena3d.js?v=12")
   .then(({ criarCena, EXAGERO, RAMPA }) => {
     cena = criarCena($("cena3d"), {
       nos: sim.nos, zonaRuptura: FURO.zonaRuptura_m,

@@ -218,3 +218,9 @@ body[data-perfil="defesa"] .hud-camadas { display: none !important; }
 body[data-perfil="defesa"] #cartao-operacao { display: none; }
 @media print { #cartao-operacao { display: none !important; } }
 #cartao-operacao { grid-column: 1 / -1; }
+
+.dc-mapa { width: 100%; max-width: 460px; display: block; margin: 8px 0; }
+.dc-checklist { list-style: none; padding: 0; margin: 0; }
+.dc-checklist li { padding: 3px 0; }
+body[data-perfil="defesa"] #cartao-defesa { display: block; }
+@media print { #cartao-defesa { display: none !important; } }

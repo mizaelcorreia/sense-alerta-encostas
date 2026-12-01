@@ -4,6 +4,7 @@ Tudo foi escrito durante o Hack Brasil 2026.
 
 ## 30/11/2026
 
+- Textos da demonstração em linguagem simples, cartão da Defesa Civil, mapa esquemático da carteira, faixa mais larga na estimativa de ruptura e luz mais natural no 3D.
 - README e página inicial reescritos em linguagem simples, com GIF da ruptura, números públicos com fonte e diagrama.
 - Cartão Operação: estimativa de dias até romper com faixa, saúde dos sensores, relatório do turno, fila de inspeção, perguntas por regras, registro de vistoria e trilha de auditoria.
 - Simulador de chuva, água no solo e movimento, com falhas de sensor e de rede.

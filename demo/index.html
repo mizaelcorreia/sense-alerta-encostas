@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sense · painel de alerta de encostas (demonstração)</title>
   <meta name="description" content="Demonstração do painel do Sense: cinco níveis de alerta para uma encosta instrumentada, com dados simulados.">
-  <link rel="stylesheet" href="../estilo.css?v=11">
+  <link rel="stylesheet" href="../estilo.css?v=12">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d171c'/%3E%3Cpath d='M4 24 L13 10 L19 17 L23 13 L28 24 Z' fill='%232fd6a3'/%3E%3Ccircle cx='23' cy='8' r='3' fill='%23ef8a17'/%3E%3C/svg%3E">
   <meta name="theme-color" content="#0d171c">
 </head>
@@ -109,7 +109,7 @@
       <section class="cartao" id="cartao-furo">
         <h2 id="titulo-furo">Furo F1 · deslocamento por profundidade</h2>
         <canvas id="furo"></canvas>
-        <p class="nota" id="nota-furo">F1 é o furo do simulador e é ele que define o nível. Clique em outro furo na encosta 3D para ver o perfil.</p>
+        <p class="nota" id="nota-furo">Cada linha do gráfico mostra quanto a terra andou naquela profundidade. O F1 é o furo calculado e é ele que define o nível. Clique em outro furo na encosta 3D para ver o dele.</p>
         <div class="legenda"><span style="--c:#d9342b">faixa onde a encosta escorrega neste cenário</span></div>
       </section>
 
@@ -125,14 +125,29 @@
         <h2>Registro de mudanças de nível</h2>
         <ol id="eventos" class="eventos"></ol>
       </section>
+      <section class="cartao inteiro so-defesa" id="cartao-defesa">
+        <h2>Defesa Civil</h2>
+        <p id="dc-situacao"></p>
+        <svg viewBox="0 0 320 110" role="img" aria-label="Desenho ilustrativo da área afetada e do desvio" class="dc-mapa">
+          <path d="M10 80 H310" stroke="#8a8f98" stroke-width="8" fill="none"/>
+          <path d="M70 80 C80 20 240 20 250 80" stroke="#2fd6a3" stroke-width="3" stroke-dasharray="6 5" fill="none"/>
+          <rect id="dc-area" x="130" y="52" width="60" height="42" rx="6" fill="#d9342b" opacity="0.15" stroke="#d9342b"/>
+          <text x="160" y="46" text-anchor="middle" font-size="10" fill="currentColor">encosta</text>
+          <text x="160" y="16" text-anchor="middle" font-size="10" fill="#2fd6a3">desvio (ilustrativo)</text>
+          <text x="20" y="102" font-size="10" fill="currentColor">rodovia</text>
+        </svg>
+        <h3>O que fazer neste nível</h3>
+        <ul id="dc-checklist" class="dc-checklist"></ul>
+        <p class="nota">Área, desvio e lista são exemplos. Em uma encosta de verdade, eles vêm do plano de contingência do município.</p>
+      </section>
       <section class="cartao inteiro" id="cartao-operacao">
         <h2>Operação</h2>
-        <p class="nota">Ferramentas ilustrativas, calculadas no navegador com os mesmos dados simulados. Nada é enviado nem gravado fora desta página.</p>
+        <p class="nota">Ferramentas de exemplo para o dia a dia de quem cuida da encosta. Tudo é calculado aqui no navegador, com os mesmos dados simulados. Nada é enviado.</p>
         <div class="op-grade">
-          <div><h3>Previsão de ruptura</h3><p id="op-previsao"></p><p class="nota">Conta simples: quanto mais rápido a terra anda, mais perto ela está de cair (método do inverso da velocidade). Pode errar por dias e não muda o nível de alerta.</p></div>
+          <div><h3>Previsão de ruptura</h3><p id="op-previsao"></p><p class="nota">Conta simples: quanto mais rápido a terra anda, mais perto ela está de cair (método do inverso da velocidade). É grosseira: nos nossos testes errou por até 4 dias. Não muda o nível de alerta.</p></div>
           <div><h3>Saúde dos sensores</h3><ul id="op-sensores"></ul></div>
           <div><h3>Relatório do turno · últimas 12 h</h3><ul id="op-turno"></ul></div>
-          <div><h3>Fila de inspeção</h3><ol id="op-fila" class="op-fila"><li>Calculando a carteira...</li></ol><p class="nota">Encostas A a F são fictícias, sorteadas pelo mesmo simulador. A fila põe primeiro o nível mais alto.</p></div>
+          <div><h3>Fila de inspeção</h3><div id="op-mapa"></div><ol id="op-fila" class="op-fila"><li>Calculando a carteira...</li></ol><p class="nota">Encostas A a F são fictícias, sorteadas pelo mesmo simulador. O desenho é um trecho de estrada inventado. A fila põe primeiro o nível mais alto.</p></div>
           <div><h3>Pergunte ao painel</h3>
             <div class="op-perguntas"><button type="button" data-pergunta="porque">Por que este nível?</button><button type="button" data-pergunta="fazer">O que fazer agora?</button><button type="button" data-pergunta="dados">Os dados são confiáveis?</button><button type="button" data-pergunta="quando">Quando pode romper?</button></div>
             <p id="op-resposta" aria-live="polite"></p><p class="nota">Respostas montadas por regras a partir dos dados da tela. Não é um modelo de linguagem.</p></div>
@@ -150,6 +165,6 @@
   <footer>
     <div class="largura">Os dados são gerados por um simulador simples e os limites são ilustrativos. Nada aqui descreve uma encosta real.</div>
   </footer>
-  <script type="module" src="../src/painel.js?v=11"></script>
+  <script type="module" src="../src/painel.js?v=12"></script>
 </body>
 </html>

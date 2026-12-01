@@ -6,14 +6,14 @@
 import { perfil } from "./simulador.js";
 
 export const NIVEIS = [
-  { id: 0, nome: "Normal", cor: "#2e9e5b", acao: "Rotina. Nenhum sinal acima dos limites." },
-  { id: 1, nome: "Observação", cor: "#d4b106", acao: "Um sinal acima do limite baixo. A equipe de monitoramento acompanha." },
-  { id: 2, nome: "Atenção", cor: "#ef8a17", acao: "Dois sinais juntos ou movimento claro. O engenheiro responsável é avisado e a vistoria é agendada." },
-  { id: 3, nome: "Alerta", cor: "#d9342b", acao: "Movimento junto com muita água ou muita chuva. Vistoria urgente e sinalização preventiva." },
-  { id: 4, nome: "Alarme", cor: "#7a2cbf", acao: "Movimento rápido ou acelerando. O operador confirma e o responsável decide interditar." },
+  { id: 0, nome: "Normal", cor: "#2e9e5b", acao: "Tudo calmo. Segue a rotina." },
+  { id: 1, nome: "Observação", cor: "#d4b106", acao: "Um sinal subiu um pouco. A equipe fica de olho." },
+  { id: 2, nome: "Atenção", cor: "#ef8a17", acao: "Dois sinais subiram juntos, ou a terra começou a andar. O engenheiro é avisado e marca uma visita." },
+  { id: 3, nome: "Alerta", cor: "#d9342b", acao: "A terra está andando e tem muita água ou muita chuva. Visita urgente e placas de aviso na pista." },
+  { id: 4, nome: "Alarme", cor: "#7a2cbf", acao: "A terra anda rápido ou cada vez mais rápido. O operador confere e o responsável decide fechar a pista." },
 ];
 
-export const SEM_NIVEL = { id: null, nome: "Sem dados", cor: "#8a8f98", acao: "Sem medida de movimento. Não é Normal: verificar a instalação." };
+export const SEM_NIVEL = { id: null, nome: "Sem dados", cor: "#8a8f98", acao: "Os sensores não responderam. Isso não é sinal verde: alguém precisa ir conferir." };
 
 export const LIMITES = {
   chuva72_mm: { baixo: 80, alto: 160 },

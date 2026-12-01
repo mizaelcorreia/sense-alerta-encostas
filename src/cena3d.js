@@ -116,11 +116,17 @@ const SOMBREADOR_F = `
     // Textura procedural: grama com manchas e terra exposta onde o terreno é mais íngreme.
     float g = fbm(vPos.xz * 0.32);
     float fino = n2(vPos.xz * 3.1);
-    vec3 grama = mix(vec3(0.17, 0.28, 0.14), vec3(0.38, 0.47, 0.22), g) * (0.84 + 0.32 * fino);
+    vec3 grama = mix(vec3(0.15, 0.27, 0.11), vec3(0.36, 0.46, 0.19), g) * (0.84 + 0.32 * fino);
     grama = mix(grama, grama * vec3(1.12, 1.08, 0.92), smoothstep(10.0, 46.0, vAlt));
-    vec3 terra = mix(vec3(0.40, 0.29, 0.20), vec3(0.58, 0.46, 0.33), fbm(vPos.xz * 0.9 + 7.0)) * (0.88 + 0.24 * fino);
+    vec3 terra = mix(vec3(0.38, 0.26, 0.17), vec3(0.60, 0.45, 0.30), fbm(vPos.xz * 0.9 + 7.0)) * (0.88 + 0.24 * fino);
     vec3 cor = mix(grama, terra, smoothstep(0.20, 0.46, inclinacao + 0.30 * (g - 0.5)));
-    cor *= luz;
+    // Sol baixo e quente, com preenchimento frio do céu. Com chuva, a luz fica cinza.
+    float sol = max(dot(n, normalize(uLuz)), 0.0) * vSombra;
+    vec3 luzCor = vec3(0.30, 0.36, 0.44) + vec3(1.04, 0.90, 0.70) * sol * 0.95;
+    cor *= mix(luzCor, vec3(luz), 0.75 * uChuva);
+    // Curva de tom do tipo ACES, só no terreno, para as cores do mapa de calor não mudarem.
+    cor *= 1.22;
+    cor = clamp((cor * (2.51 * cor + 0.03)) / (cor * (2.43 * cor + 0.59) + 0.14), 0.0, 1.0);
     cor = mix(cor, vec3(0.62, 0.72, 0.70), 0.16 * curva(2.0, 1.0));
     cor = mix(cor, vec3(0.88, 0.95, 0.92), 0.42 * curva(10.0, 1.3));
     float a = smoothstep(0.015, 0.10, vCalor);

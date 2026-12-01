@@ -83,7 +83,8 @@ O que dá para ver e mexer:
 - **Estrada viva.** Carros passam. No nível Alarme o semáforo fica vermelho e a pista aparece fechada, como exemplo da decisão que cabe ao responsável.
 - **Camadas, ficha técnica, quantitativos e Relatório PDF** de uma página.
 - **Perfis.** Engenheiro vê tudo, Operador vê o essencial, Defesa Civil vê o aviso e a área afetada. É demonstração, sem login.
-- **Cartão Operação.** Estimativa grosseira de dias até romper (com faixa de erro), saúde dos sensores, resumo das últimas 12 horas, fila de inspeção com seis encostas fictícias, perguntas prontas respondidas por regras (não é um modelo de linguagem), registro de vistoria com foto que fica só na aba, e trilha das últimas ações.
+- **Cartão Defesa Civil** (no perfil Defesa Civil). Área afetada, desvio e lista do que fazer em cada nível. Tudo de exemplo.
+- **Cartão Operação.** Estimativa grosseira de dias até romper (com faixa de erro), saúde dos sensores, resumo das últimas 12 horas, fila de inspeção e mapa esquemático com seis encostas fictícias, perguntas prontas respondidas por regras (não é um modelo de linguagem), registro de vistoria com foto que fica só na aba, e trilha das últimas ações.
 
 O que é só cenário: a forma do morro, árvores, pedras, carros, datas de instalação, bateria e as mensagens de aviso (nada é enviado). O movimento é ampliado 150 vezes para ficar visível.
 
