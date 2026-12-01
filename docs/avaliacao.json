@@ -1,0 +1,36 @@
+{
+  "primeiraSemente": 1,
+  "nEstacoes": 300,
+  "rupturas": 19,
+  "antecedenciaMinima_h": 24,
+  "janela_dias": 10,
+  "regras": [
+    {
+      "id": "soChuva",
+      "nome": "Só chuva (72 h acima do limite alto)",
+      "rupturasAvisadas": 19,
+      "fracaoAvisada": 1,
+      "antecedenciaMediana_dias": 8.5,
+      "avisosFalsos": 145,
+      "avisosFalsosPorEstacao": 0.48333333333333334
+    },
+    {
+      "id": "alerta",
+      "nome": "Sense, nível Alerta ou acima",
+      "rupturasAvisadas": 19,
+      "fracaoAvisada": 1,
+      "antecedenciaMediana_dias": 5.583333333333333,
+      "avisosFalsos": 40,
+      "avisosFalsosPorEstacao": 0.13333333333333333
+    },
+    {
+      "id": "alarme",
+      "nome": "Sense, nível Alarme",
+      "rupturasAvisadas": 18,
+      "fracaoAvisada": 0.9473684210526315,
+      "antecedenciaMediana_dias": 3.7916666666666665,
+      "avisosFalsos": 7,
+      "avisosFalsosPorEstacao": 0.023333333333333334
+    }
+  ]
+}

@@ -11,7 +11,7 @@ const el = {
   eventos: $("eventos"), series: $("series"), legenda: $("legenda"),
 };
 
-let sim, linha, lista, serie, t = 0, tocando = false, ultimoQuadro = 0;
+let sim, linha, lista, serie, t = 0, tocando = false, ultimoQuadro = 0, cena = null;
 
 const nivelDe = (id) => (id === null ? SEM_NIVEL : NIVEIS[id]);
 const css = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
@@ -182,6 +182,14 @@ function desenhar() {
     medidor("Água acima do nível seco", s.agua, "m", [L.agua_m.baixo, L.agua_m.alto], 3.5, 2) +
     medidor("Movimento", s.velocidade, "mm por dia", [L.velocidade_mm_dia.observacao, L.velocidade_mm_dia.atencao, L.velocidade_mm_dia.alarme], 10, 2);
 
+  cena?.atualizar({
+    perfil: perfil(sim, t),
+    aguaM: s.agua,
+    chuvaMmH: sim.chuva[t],
+    corNivel: nivel.cor,
+    nivel: agora.nivel,
+    rompeu: sim.horaRuptura !== null && t > sim.horaRuptura,
+  });
   desenharFuro();
   desenharFaixa();
   const am = NIVEIS[1].cor, la = NIVEIS[2].cor, rx = NIVEIS[4].cor;
@@ -240,3 +248,12 @@ window.addEventListener("pointerup", () => { arrastando = false; });
 window.addEventListener("resize", desenhar);
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", desenhar);
 carregar();
+
+// A cena 3D é carregada à parte. Se o navegador não tiver WebGL, o painel segue sem ela.
+import("./cena3d.js")
+  .then(({ criarCena, EXAGERO }) => {
+    cena = criarCena($("cena3d"), { nos: sim.nos, zonaRuptura: FURO.zonaRuptura_m });
+    $("exagero").textContent = EXAGERO;
+    desenhar();
+  })
+  .catch(() => { $("cartao3d").hidden = true; });

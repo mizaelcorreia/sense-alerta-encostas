@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sense · avaliação em estações simuladas</title>
+  <meta name="description" content="Comparação entre os níveis do Sense e um alerta só de chuva em centenas de estações chuvosas simuladas.">
+  <link rel="stylesheet" href="../estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <div class="largura">
+      <a class="marca" href="../">Sense <span>· COLI</span></a>
+      <span class="selo">Avaliação com dados simulados</span>
+    </div>
+  </header>
+  <main class="largura">
+    <section class="secao">
+      <h1 class="titulo-pagina">O Sense avisa a ruptura sem gritar a cada chuva</h1>
+      <p class="descricao" id="resumo"></p>
+      <div class="numeros" id="numeros"></div>
+    </section>
+
+    <section class="secao">
+      <h2 class="titulo">Sense contra um alerta só de chuva</h2>
+      <div class="colunas">
+        <div class="cartao"><h2>Rupturas avisadas a tempo</h2><div id="g-avisadas"></div></div>
+        <div class="cartao"><h2>Avisos falsos por estação</h2><div id="g-falsos"></div></div>
+        <div class="cartao"><h2>Antecedência mediana (dias)</h2><div id="g-antecedencia"></div></div>
+      </div>
+      <p class="descricao nota">Um aviso conta como acerto quando começa pelo menos 24 horas antes da ruptura, nos 10 dias anteriores. Um aviso sem ruptura nos 10 dias seguintes conta como falso.</p>
+    </section>
+
+    <section class="secao">
+      <h2 class="titulo">Rode você mesmo</h2>
+      <div class="cartao">
+        <p>O botão sorteia 100 estações novas e roda o simulador e as regras aqui no seu navegador. Os gráficos acima passam a mostrar o resultado dessa rodada.</p>
+        <div class="controles">
+          <button id="rodar" class="principal" type="button">Rodar 100 estações novas</button>
+          <button id="voltar" type="button">Voltar ao resultado de 300</button>
+          <span id="progresso" class="relogio"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao">
+      <h2 class="titulo">O que isto prova e o que não prova</h2>
+      <div class="cartao">
+        <p>As regras foram ajustadas no mesmo simulador em que são avaliadas. O resultado mostra que a lógica é coerente: olhar o movimento dentro da encosta separa a chuva que rompe da chuva que só molha. Ele não substitui a validação em uma encosta real, que é o próximo passo do projeto. O método completo está em <a href="https://github.com/mizaelcorreia/sense-alerta-encostas/blob/main/docs/avaliacao.md">docs/avaliacao.md</a>.</p>
+      </div>
+    </section>
+  </main>
+  <footer><div class="largura"><a href="../demo/">Abrir a demonstração</a> · <a href="../">Página do projeto</a></div></footer>
+  <script type="module" src="../src/avaliacao-pagina.js"></script>
+</body>
+</html>

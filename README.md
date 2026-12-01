@@ -4,6 +4,19 @@ Demonstração do painel do Sense, um sistema que mede a encosta por dentro e av
 
 - Página do projeto: https://mizaelcorreia.github.io/sense-alerta-encostas/
 - Demonstração: https://mizaelcorreia.github.io/sense-alerta-encostas/demo/
+- Avaliação: https://mizaelcorreia.github.io/sense-alerta-encostas/avaliacao/
+
+![Painel do Sense no cenário de ruptura, com a encosta em 3D](docs/painel.png)
+
+## Resultado em 300 estações simuladas
+
+| Regra | Rupturas avisadas | Antecedência mediana | Avisos falsos por estação |
+|---|---|---|---|
+| Alerta só de chuva | 19 de 19 | 8,5 dias | 0,48 |
+| Sense, nível Alerta ou acima | 19 de 19 | 5,6 dias | 0,13 |
+| Sense, nível Alarme | 18 de 19 | 3,8 dias | 0,02 |
+
+O alerta só de chuva avisa cedo, mas dispara em toda chuva forte. O Alarme do Sense avisa quase todas as rupturas com dias de antecedência e dá cerca de 21 vezes menos avisos falsos. Os números vêm do simulador deste projeto, e não de uma encosta real. O método e os limites estão em [docs/avaliacao.md](docs/avaliacao.md), e a [página de avaliação](https://mizaelcorreia.github.io/sense-alerta-encostas/avaliacao/) roda o teste de novo no navegador.
 
 ## O problema
 
@@ -43,9 +56,11 @@ A demonstração roda 120 dias de uma estação chuvosa simulada em quatro cená
 
 Em cada momento o painel mostra o nível, o motivo, a ação, os três sinais com seus limites, o perfil de deslocamento ao longo do furo e o registro das mudanças de nível.
 
+A encosta em 3D é um corte esquemático que gira e aproxima com o mouse. Ela mostra a água subindo no solo, a massa de terra andando sobre a superfície de ruptura e os sensores do furo coloridos pelo deslocamento, tudo sincronizado com o dia escolhido. A forma é ilustrativa e o deslocamento é ampliado 150 vezes para ficar visível.
+
 ## Como executar
 
-Não há dependências nem etapa de build. É preciso só um servidor de arquivos, porque o navegador não carrega módulos JavaScript direto do disco.
+Não há instalação nem etapa de build. A única biblioteca externa é o Three.js, já incluído na pasta `vendor`. É preciso só um servidor de arquivos, porque o navegador não carrega módulos JavaScript direto do disco.
 
 ```bash
 git clone https://github.com/mizaelcorreia/sense-alerta-encostas.git
@@ -55,10 +70,16 @@ python3 -m http.server 8000
 
 Abra http://localhost:8000 para a página do projeto e http://localhost:8000/demo/ para o painel. Para abrir direto em um cenário, use `demo/?cenario=ruptura` (opções: `calmo`, `chuva`, `ruptura`, `falha`).
 
-Para rodar os testes (Node 20 ou mais novo):
+Para rodar os 23 testes (Node 20 ou mais novo):
 
 ```bash
 npm test
+```
+
+Para refazer a avaliação em massa e regravar `docs/avaliacao.json` e `docs/avaliacao.md`:
+
+```bash
+node scripts/avaliar.js 300
 ```
 
 ## Como o código está organizado
@@ -67,10 +88,22 @@ npm test
 |---|---|
 | `src/simulador.js` | Gera os dados: chuva, subida da água, movimento da encosta e leitura de cada sensor do furo, com falhas |
 | `src/alerta.js` | Lê os sinais e aplica as regras dos cinco níveis. Não depende do navegador |
-| `src/painel.js` | Desenha o painel com canvas, sem bibliotecas |
-| `demo/index.html` | A página do painel |
-| `index.html` | A página de apresentação do projeto |
-| `tests/alerta.test.js` | Testes das regras e dos cenários |
+| `src/avaliacao.js` | Avaliação em massa: episódios de aviso, acertos, antecedência e avisos falsos |
+| `src/painel.js` | Desenha o painel com canvas |
+| `src/cena3d.js` | A encosta em 3D, com Three.js |
+| `src/avaliacao-pagina.js` | A página de avaliação, que roda o teste no navegador |
+| `scripts/avaliar.js` | Roda a avaliação pela linha de comando |
+| `demo/`, `avaliacao/`, `index.html` | As páginas do painel, da avaliação e do projeto |
+| `tests/` | 23 testes das regras, dos cenários e da avaliação |
+| `vendor/three/` | Three.js 0.170.0 (licença MIT), copiado sem alterações. Origem em `vendor/three/ORIGEM.md` |
+
+## Documentação
+
+- [Arquitetura](docs/arquitetura.md): o produto completo e o que este repositório implementa.
+- [Como os cinco níveis são calculados](docs/niveis.md): sinais, limites, regras e tratamento de dado ausente.
+- [O simulador](docs/simulador.md): as equações de chuva, água e movimento.
+- [Avaliação em massa](docs/avaliacao.md): método, resultado e limites.
+- [Próximos passos](docs/proximos-passos.md).
 
 ### O simulador, em poucas linhas
 

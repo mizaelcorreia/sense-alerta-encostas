@@ -104,6 +104,35 @@ function gerarChuva(cenario, sorteio) {
 export function simular(cenarioId = "chuva", semente = 7) {
   const cenario = CENARIOS[cenarioId];
   if (!cenario) throw new Error(`Cenário desconhecido: ${cenarioId}`);
+  return simularCenario(cenario, semente, cenarioId);
+}
+
+// Sorteia uma encosta e uma estação para a avaliação em massa: de zero a duas
+// tempestades e uma encosta mais forte ou mais fraca. Toda encosta pode romper,
+// mas só rompe se andar o bastante.
+export function sortearCenario(semente) {
+  const r = criarSorteio(semente * 7919 + 13);
+  const nTempestades = r() < 0.35 ? 0 : r() < 0.75 ? 1 : 2;
+  const tempestades = [];
+  for (let i = 0; i < nTempestades; i++) {
+    tempestades.push({
+      inicioDia: 15 + Math.floor(r() * 85),
+      duracaoDias: 2 + Math.floor(r() * 6),
+      mmPorDia: 30 + r() * 60,
+    });
+  }
+  return {
+    nome: `Estação sorteada ${semente}`,
+    descricao: "Cenário sorteado para a avaliação.",
+    tempestades,
+    ruptura: true,
+    aguaCritica_m: 1.3 + r() * 1.5,
+    deslocAteRomper_mm: 30 + r() * 40,
+    falhas: [],
+  };
+}
+
+export function simularCenario(cenario, semente = 7, cenarioId = "sorteado") {
   const sorteio = criarSorteio(semente);
   const nos = profundidadesDosNos();
   const chuva = gerarChuva(cenario, sorteio);
@@ -117,8 +146,8 @@ export function simular(cenarioId = "chuva", semente = 7) {
   const TAU_RASO_H = 36;
   const TAU_FUNDO_H = 240;
   const POROSIDADE = 0.05;
-  const AGUA_CRITICA_M = cenario.ruptura ? 1.4 : 1.5;
-  const DESLOC_ATE_ROMPER_MM = 45;
+  const AGUA_CRITICA_M = cenario.aguaCritica_m ?? (cenario.ruptura ? 1.4 : 1.5);
+  const DESLOC_ATE_ROMPER_MM = cenario.deslocAteRomper_mm ?? 45;
 
   let raso = 12;
   let fundo = 30;

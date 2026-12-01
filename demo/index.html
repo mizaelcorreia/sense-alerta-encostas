@@ -11,7 +11,7 @@
   <header class="topo">
     <div class="largura">
       <a class="marca" href="../">Sense <span>· COLI</span></a>
-      <span class="selo">Demonstração com dados simulados</span>
+      <span class="selo">Demonstração com dados simulados · <a href="../avaliacao/">ver a avaliação</a></span>
     </div>
   </header>
   <main class="largura">
@@ -39,10 +39,15 @@
         <div id="sinais"></div>
       </section>
 
-      <section class="cartao">
-        <h2>Furo instrumentado · deslocamento por profundidade</h2>
-        <canvas id="furo"></canvas>
-        <div class="legenda"><span style="--c:#d9342b">faixa onde a encosta escorrega neste cenário</span></div>
+      <section class="cartao" id="cartao3d">
+        <h2>Encosta em 3D · esquemática</h2>
+        <div id="cena3d" class="cena3d"></div>
+        <div class="legenda">
+          <span style="--c:#2f80c9">água no solo</span>
+          <span style="--c:#d9342b">superfície de ruptura</span>
+          <span style="--c:#1f5f8b">sensores do furo</span>
+        </div>
+        <p class="nota3d">Arraste para girar e role para aproximar. Forma ilustrativa, com o deslocamento ampliado <span id="exagero">150</span> vezes.</p>
       </section>
 
       <section class="cartao inteiro">
@@ -56,7 +61,13 @@
         <div id="legenda" class="legenda"></div>
       </section>
 
-      <section class="cartao inteiro">
+      <section class="cartao">
+        <h2>Furo instrumentado · deslocamento por profundidade</h2>
+        <canvas id="furo"></canvas>
+        <div class="legenda"><span style="--c:#d9342b">faixa onde a encosta escorrega neste cenário</span></div>
+      </section>
+
+      <section class="cartao">
         <h2>Registro de mudanças de nível</h2>
         <ol id="eventos" class="eventos"></ol>
       </section>
