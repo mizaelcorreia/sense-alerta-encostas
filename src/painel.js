@@ -260,7 +260,7 @@ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", des
 carregar();
 
 // A cena 3D é carregada à parte. Se o navegador não tiver WebGL, o painel segue sem ela.
-import("./cena3d.js")
+import("./cena3d.js?v=6")
   .then(({ criarCena, EXAGERO, RAMPA }) => {
     cena = criarCena($("cena3d"), {
       nos: sim.nos, zonaRuptura: FURO.zonaRuptura_m,

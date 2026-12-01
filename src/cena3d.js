@@ -230,6 +230,37 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   for (const dx of [-4.1, 4.1]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(0.22, -Z0), liso(0xd8dde0)); b.rotation.x = -Math.PI / 2; b.position.set(38 + dx, yEstrada + 0.03, Z0 / 2); cena.add(b); }
   for (let z = Z0 + 3; z < -2; z += 7) { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 3), liso(0xe8c84a)); t.rotation.x = -Math.PI / 2; t.position.set(38, yEstrada + 0.03, z); cena.add(t); }
 
+  // Veículos na rodovia, nos dois sentidos. Em Alarme a pista aparece interditada (ilustração).
+  const CORES_VEICULO = [0xd9dde2, 0xb23a32, 0x2f5fa8, 0x3c4046, 0xe0b23a, 0x8a9aa6];
+  const veiculos = [];
+  for (let i = 0; i < 9; i++) {
+    const caminhao = i % 4 === 3, sentido = i % 2 === 0 ? 1 : -1;
+    const g = new THREE.Group();
+    if (caminhao) {
+      const bau = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.6, 6.4), liso(0xe9edf0)); bau.position.set(0, 2.0, -1.0);
+      const cabine = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.0, 1.9), liso(CORES_VEICULO[i % 6])); cabine.position.set(0, 1.6, 3.3);
+      g.add(bau, cabine);
+    } else {
+      const corpo2 = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.8, 4.2), liso(CORES_VEICULO[i % 6])); corpo2.position.y = 0.75;
+      const teto = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.65, 2.2), liso(0x1c2227)); teto.position.set(0, 1.45, -0.2);
+      g.add(corpo2, teto);
+    }
+    const farois = new THREE.Mesh(new THREE.BoxGeometry(caminhao ? 2.0 : 1.5, 0.22, 0.12), new THREE.MeshBasicMaterial({ color: 0xfff2c4 }));
+    farois.position.set(0, caminhao ? 0.95 : 0.8, caminhao ? 4.28 : 2.12);
+    g.add(farois);
+    g.rotation.y = sentido > 0 ? 0 : Math.PI;
+    g.userData = { sentido, vel: (caminhao ? 0.20 : 0.30) + 0.05 * ((i * 7) % 5) / 4, z: Z0 + ((i * 37) % 64) + 3 };
+    g.position.set(38 - 2.05 * sentido, yEstrada + 0.05, g.userData.z);
+    cena.add(g); veiculos.push(g);
+  }
+  const barreiras = [Z0 + 4, -4].map((z) => {
+    const g = new THREE.Group();
+    for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.9, 0.35), liso(k % 2 ? 0xf2f2f2 : 0xd8322a)); m.position.set(-3.5 + 1.4 * k, 0.9, 0); g.add(m); }
+    g.position.set(38, yEstrada, z); g.visible = false;
+    cena.add(g); return g;
+  });
+  let interditada = false;
+
   // Corte geológico na frente (plano z = 0), com camadas por profundidade.
   const noCorte = (s, y) => [X0 + (X1 - X0) * s, y, 0];
   const xs = (s) => X0 + (X1 - X0) * s;
@@ -288,6 +319,52 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   const furos = [{ nome: "F1", w: 1 }, ...extras];
   let escolhido = 0;
 
+  // Gateway no alto da encosta e caminho dos dados: furos, gateway, nuvem (ilustração).
+  const GW = new THREE.Vector3(-16, terreno(-16, -62), -62);
+  const gateway = new THREE.Group();
+  const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 10, 8), liso(0xdfe7ea)); poste.position.y = 5;
+  const quadroGw = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.8, 1.4), liso(0x14b88a)); quadroGw.position.y = 4.2;
+  const painelSolar = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.14, 2.4), liso(0x1d3b66)); painelSolar.position.set(0, 8.2, 0.6); painelSolar.rotation.x = 0.5;
+  const antena = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 3.2, 6), liso(0xffffff)); antena.position.y = 11.4;
+  gateway.add(poste, quadroGw, painelSolar, antena);
+  gateway.position.copy(GW);
+  cena.add(gateway);
+  const topoGw = GW.clone().add(new THREE.Vector3(0, 12.6, 0));
+  const NUVEM = GW.clone().add(new THREE.Vector3(36, 10, 0));
+  const enlaces = [new THREE.Vector3(X_FURO, topoFuro + 1, 0.2), ...extras.map((f) => new THREE.Vector3(f.x, f.y + 3, f.z))].map((de) => {
+    const meio = de.clone().lerp(topoGw, 0.5); meio.y += 9;
+    return new THREE.QuadraticBezierCurve3(de, meio, topoGw);
+  });
+  enlaces.push(new THREE.LineCurve3(topoGw, NUVEM));
+  const mEnlace = new THREE.LineBasicMaterial({ color: 0x6fe8c8, transparent: true, opacity: 0.28 });
+  const gPulso = new THREE.SphereGeometry(0.5, 10, 8);
+  const pulsos = [];
+  enlaces.forEach((curva, i) => {
+    cena.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curva.getPoints(32)), mEnlace));
+    const ultimo = i === enlaces.length - 1;
+    for (let k = 0; k < (ultimo ? 4 : 2); k++) {
+      const m = new THREE.Mesh(gPulso, new THREE.MeshBasicMaterial({ color: ultimo ? 0xffffff : 0x8ff5da }));
+      m.userData = { curva, fase: (k / (ultimo ? 4 : 2) + i * 0.17) % 1, vel: ultimo ? 0.012 : 0.008 };
+      cena.add(m); pulsos.push(m);
+    }
+  });
+  let transmitindo = true;
+
+  // Pluviômetro perto do gateway e semáforos na rodovia.
+  const PLUV = new THREE.Vector3(-2, terreno(-2, -64), -64);
+  const pluv = new THREE.Group();
+  const pe = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.2, 6), liso(0xcfd8dc)); pe.position.y = 1.6;
+  const copo = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.7, 2.0, 14), liso(0xf2f6f7)); copo.position.y = 4.1;
+  pluv.add(pe, copo); pluv.position.copy(PLUV); cena.add(pluv);
+  const luzes = [[33, -8], [43, Z0 + 8]].map(([x, z]) => {
+    const g = new THREE.Group();
+    const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 5, 6), liso(0x9aa5ab)); haste.position.y = 2.5;
+    const caixaLuz = new THREE.Mesh(new THREE.BoxGeometry(0.9, 2.0, 0.9), liso(0x15191c)); caixaLuz.position.y = 5.6;
+    const luz = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), new THREE.MeshBasicMaterial({ color: 0x35d06a })); luz.position.y = 5.6;
+    g.add(haste, caixaLuz, luz); g.position.set(x, yEstrada, z); cena.add(g);
+    return luz;
+  });
+
   // Vetores de movimento sobre a massa.
   const setas = [];
   for (const [fx, fz] of [[0.2, -4], [0.2, -15], [0.4, -3], [0.4, -12], [0.4, -20], [0.6, -4], [0.6, -13], [0.6, -21], [0.8, -5], [0.8, -13]]) {
@@ -321,11 +398,14 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
   const rotulos = [
     ["F1", new THREE.Vector3(X_FURO, topoFuro + 5, 0.4)],
     ["Superfície de ruptura", new THREE.Vector3(14, ruptura(14) - 1.2, 0.3)],
-    ["Rodovia", new THREE.Vector3(38, yEstrada + 2.5, -18)],
+    ["Rodovia", new THREE.Vector3(44, yEstrada + 7, -30)],
     ["Solo", new THREE.Vector3(-50, noEixo(-50) - 2, 0.3)],
     ["Saprólito", new THREE.Vector3(-50, noEixo(-50) - 9, 0.3)],
     ["Rocha alterada", new THREE.Vector3(-50, noEixo(-50) - 19.5, 0.3)],
     ["Rocha sã", new THREE.Vector3(-50, noEixo(-50) - 32, 0.3)],
+    ["Pluviômetro", new THREE.Vector3(PLUV.x + 4, PLUV.y + 8.5, PLUV.z)],
+    ["Gateway · painel solar", new THREE.Vector3(GW.x - 6, GW.y + 16.5, GW.z)],
+    ["☁ Nuvem · processamento", NUVEM.clone().add(new THREE.Vector3(0, 2.5, 0))],
     ["Nível d'água", new THREE.Vector3(-36, 0, 0.3)],
   ].map(([texto, ponto]) => {
     const e = document.createElement("div");
@@ -402,6 +482,7 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
     caixa.position.set(X_FURO + tx, topoFuro + ty, 0.2);
     rotulos[0].ponto.set(X_FURO + tx, topoFuro + ty + 5.2, 0.4);
     const semDado = validos.length === 0;
+    transmitindo = !semDado;
     const leitura = (w) => (semDado ? "sem dado" : `${(mm * w).toFixed(1).replace(".", ",")} mm`);
     rotulosFuro[0].e.textContent = `F1 · ${leitura(1)}`;
     extras.forEach((f, i) => {
@@ -423,6 +504,11 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
       s.setLength(comp, Math.min(2.2, comp * 0.35), Math.min(1.2, comp * 0.2));
       s.setColor(corDaRampa(quente * w + 0.15));
     }
+
+    interditada = rompeu || (nivel !== null && nivel >= 4);
+    for (const b of barreiras) b.visible = interditada;
+    for (const l of luzes) { l.material.color.set(interditada ? 0xff3b30 : 0x35d06a); l.scale.setScalar(interditada ? 1.35 : 1); }
+    rotulos[2].e.textContent = interditada ? "Rodovia · interdição simulada" : "Rodovia";
 
     chuva.visible = chuvaMmH > 0.05;
     gChuva.setDrawRange(0, 2 * Math.min(N_GOTAS, Math.round(chuvaMmH * 220)));
@@ -463,6 +549,23 @@ export function criarCena(container, { nos, zonaRuptura, aoEscolherFuro }) {
         gotas[i * 6 + 1] = y; gotas[i * 6 + 4] = y - 2.6;
       }
       gChuva.attributes.position.needsUpdate = true;
+    }
+    for (const m of pulsos) {
+      m.visible = transmitindo;
+      if (!transmitindo) continue;
+      const d = m.userData;
+      d.fase = (d.fase + d.vel) % 1;
+      d.curva.getPoint(d.fase, m.position);
+    }
+    for (const v of veiculos) {
+      const d = v.userData;
+      d.z += d.sentido * d.vel;
+      const fora = d.z > -6 || d.z < Z0 + 6;
+      if (fora) {
+        if (interditada) v.visible = false;
+        else { v.visible = true; d.z = d.sentido > 0 ? Z0 + 6 : -6; }
+      }
+      v.position.z = d.z;
     }
     controles.update();
     renderer.render(cena, camera);

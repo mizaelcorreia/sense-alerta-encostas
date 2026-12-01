@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sense · painel de alerta de encostas (demonstração)</title>
   <meta name="description" content="Demonstração do painel do Sense: cinco níveis de alerta para uma encosta instrumentada, com dados simulados.">
-  <link rel="stylesheet" href="../estilo.css">
+  <link rel="stylesheet" href="../estilo.css?v=6">
 </head>
 <body>
   <header class="topo">
@@ -61,7 +61,7 @@
             <div class="rampa" id="rampa"></div>
             <div class="rampa-marcas"><span>0</span><span>10</span><span>20</span><span>30+</span></div>
           </div>
-          <div class="hud hud-nota">Ilustração. Cinco furos (F1 a F5), clique no rótulo para ver o perfil. Relevo gerado por ruído, movimento ampliado <span id="exagero">150</span>× no desenho. Arraste para girar, role para aproximar.</div>
+          <div class="hud hud-nota">Ilustração. Cinco furos (F1 a F5) enviam os dados ao gateway, que manda para a nuvem. Clique no rótulo de um furo para ver o perfil. Relevo gerado por ruído, movimento ampliado <span id="exagero">150</span>× no desenho. Arraste para girar, role para aproximar.</div>
         </div>
       </section>
 
@@ -92,6 +92,6 @@
   <footer>
     <div class="largura">Os dados são gerados por um simulador simples e os limites são ilustrativos. Nada aqui descreve uma encosta real.</div>
   </footer>
-  <script type="module" src="../src/painel.js"></script>
+  <script type="module" src="../src/painel.js?v=6"></script>
 </body>
 </html>
