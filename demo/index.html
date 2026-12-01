@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sense · painel de alerta de encostas (demonstração)</title>
   <meta name="description" content="Demonstração do painel do Sense: cinco níveis de alerta para uma encosta instrumentada, com dados simulados.">
-  <link rel="stylesheet" href="../estilo.css?v=10">
+  <link rel="stylesheet" href="../estilo.css?v=11">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d171c'/%3E%3Cpath d='M4 24 L13 10 L19 17 L23 13 L28 24 Z' fill='%232fd6a3'/%3E%3Ccircle cx='23' cy='8' r='3' fill='%23ef8a17'/%3E%3C/svg%3E">
   <meta name="theme-color" content="#0d171c">
 </head>
@@ -125,11 +125,31 @@
         <h2>Registro de mudanças de nível</h2>
         <ol id="eventos" class="eventos"></ol>
       </section>
+      <section class="cartao inteiro" id="cartao-operacao">
+        <h2>Operação</h2>
+        <p class="nota">Ferramentas ilustrativas, calculadas no navegador com os mesmos dados simulados. Nada é enviado nem gravado fora desta página.</p>
+        <div class="op-grade">
+          <div><h3>Previsão de ruptura</h3><p id="op-previsao"></p><p class="nota">Conta simples: quanto mais rápido a terra anda, mais perto ela está de cair (método do inverso da velocidade). Pode errar por dias e não muda o nível de alerta.</p></div>
+          <div><h3>Saúde dos sensores</h3><ul id="op-sensores"></ul></div>
+          <div><h3>Relatório do turno · últimas 12 h</h3><ul id="op-turno"></ul></div>
+          <div><h3>Fila de inspeção</h3><ol id="op-fila" class="op-fila"><li>Calculando a carteira...</li></ol><p class="nota">Encostas A a F são fictícias, sorteadas pelo mesmo simulador. A fila põe primeiro o nível mais alto.</p></div>
+          <div><h3>Pergunte ao painel</h3>
+            <div class="op-perguntas"><button type="button" data-pergunta="porque">Por que este nível?</button><button type="button" data-pergunta="fazer">O que fazer agora?</button><button type="button" data-pergunta="dados">Os dados são confiáveis?</button><button type="button" data-pergunta="quando">Quando pode romper?</button></div>
+            <p id="op-resposta" aria-live="polite"></p><p class="nota">Respostas montadas por regras a partir dos dados da tela. Não é um modelo de linguagem.</p></div>
+          <div><h3>Registro de vistoria</h3>
+            <label class="pular-nao" for="op-vistoria">O que foi visto em campo</label>
+            <textarea id="op-vistoria" rows="2" placeholder="Ex.: trinca nova na crista, canaleta entupida"></textarea>
+            <input type="file" id="op-foto" accept="image/*" aria-label="Foto da vistoria">
+            <button type="button" id="op-registrar">Registrar</button>
+            <ul id="op-vistorias" class="op-vistorias"></ul><p class="nota">O texto e a foto ficam só nesta aba e somem ao fechar.</p></div>
+          <div><h3>Trilha de auditoria</h3><ol id="op-auditoria" class="op-auditoria"></ol><p class="nota">Últimas ações feitas neste painel, com a hora do seu relógio.</p></div>
+        </div>
+      </section>
     </div>
   </main>
   <footer>
     <div class="largura">Os dados são gerados por um simulador simples e os limites são ilustrativos. Nada aqui descreve uma encosta real.</div>
   </footer>
-  <script type="module" src="../src/painel.js?v=10"></script>
+  <script type="module" src="../src/painel.js?v=11"></script>
 </body>
 </html>

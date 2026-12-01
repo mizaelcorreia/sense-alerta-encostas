@@ -4,6 +4,8 @@ Tudo foi escrito durante o Hack Brasil 2026.
 
 ## 30/11/2026
 
+- README e página inicial reescritos em linguagem simples, com GIF da ruptura, números públicos com fonte e diagrama.
+- Cartão Operação: estimativa de dias até romper com faixa, saúde dos sensores, relatório do turno, fila de inspeção, perguntas por regras, registro de vistoria e trilha de auditoria.
 - Simulador de chuva, água no solo e movimento, com falhas de sensor e de rede.
 - Regras dos cinco níveis de alerta, com motivos e espera para descer.
 - Painel com quatro cenários, séries de 120 dias e perfil do furo.

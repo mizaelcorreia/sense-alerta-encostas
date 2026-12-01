@@ -3,6 +3,7 @@ import { simular, CENARIOS, N_HORAS, FURO, perfil } from "./simulador.js";
 import { linhaDoTempo, eventos, NIVEIS, SEM_NIVEL, LIMITES, ESTADOS } from "./alerta.js";
 import { prever } from "./modelo.js";
 import { PESOS, CORTE } from "./modelo-pesos.js";
+import { iniciarOperacao, desenharOperacao } from "./operacao-ui.js?v=11";
 
 const $ = (id) => document.getElementById(id);
 const el = {
@@ -251,6 +252,7 @@ function desenhar() {
   desenharSerie(el.sAgua, serie.agua, [{ valor: L.agua_m.baixo, cor: am }, { valor: L.agua_m.alto, cor: la }], 2.4);
   desenharSerie(el.sMov, serie.mov, [{ valor: L.velocidade_mm_dia.atencao, cor: la }, { valor: L.velocidade_mm_dia.alarme, cor: rx }], 7);
 
+  try { desenharOperacao({ sim, linha, lista, t, perfil: perfil(sim, t), nivel, rotulo: rotuloTempo(t) }); } catch { /* o cartão de operação nunca derruba o painel */ }
   const passados = lista.filter((e) => e.t <= t).reverse();
   el.eventos.innerHTML = passados.length
     ? passados.map((e) => {
@@ -361,6 +363,7 @@ function aplicarPerfil() {
 }
 $("perfil").addEventListener("change", aplicarPerfil);
 aplicarPerfil();
+try { iniciarOperacao(); } catch { /* idem */ }
 
 // Tela cheia da encosta 3D.
 function telaCheia() {

@@ -2,11 +2,24 @@
 
 [![testes](https://github.com/mizaelcorreia/sense-alerta-encostas/actions/workflows/testes.yml/badge.svg)](https://github.com/mizaelcorreia/sense-alerta-encostas/actions/workflows/testes.yml) ![sem build](https://img.shields.io/badge/build-nenhum-2fd6a3) ![JavaScript puro](https://img.shields.io/badge/JavaScript-puro-f3d23b) ![dados](https://img.shields.io/badge/dados-simulados-8a8f98)
 
-Demonstração do painel do Sense, um sistema que mede a encosta por dentro e avisa antes de ela romper. Projeto da COLI inscrito no Hack Brasil 2026, na trilha Meio ambiente & economia verde (monitoramento ambiental e climático).
+**[▶ Abrir a demonstração](https://mizaelcorreia.github.io/sense-alerta-encostas/demo/)** · [Página do projeto](https://mizaelcorreia.github.io/sense-alerta-encostas/) · [Avaliação](https://mizaelcorreia.github.io/sense-alerta-encostas/avaliacao/)
 
-- Página do projeto: https://mizaelcorreia.github.io/sense-alerta-encostas/
-- Demonstração: https://mizaelcorreia.github.io/sense-alerta-encostas/demo/
-- Avaliação: https://mizaelcorreia.github.io/sense-alerta-encostas/avaliacao/
+![Encosta simulada rompendo sobre a rodovia, com o painel já em Alarme](docs/ruptura.gif)
+
+## O problema em 30 segundos
+
+- Em 2010, 8,3 milhões de brasileiros moravam em áreas com risco de enchente ou deslizamento, segundo o levantamento do [IBGE com o Cemaden](https://agenciadenoticias.ibge.gov.br/agencia-sala-de-imprensa/21565-em-2010-brasil-tinha-8-3-milhoes-de-pessoas-morando-em-areas-com-risco-de-desastres-naturais.html).
+- Em fevereiro de 2022, a chuva em Petrópolis (RJ) deixou mais de 230 mortos, a maioria em deslizamentos, segundo a [Agência Brasil](https://agenciabrasil.ebc.com.br/geral/noticia/2022-03/sobe-para-232-numero-de-mortos-na-tragedia-de-petropolis).
+- O alerta comum olha só a chuva da região. Ele não diz qual encosta está se mexendo, então avisa demais ou tarde demais.
+
+**O que o Sense faz diferente:** mede o movimento dentro da encosta, metro a metro, e junta com a chuva e a água no solo para dizer o nível de alerta e o que fazer.
+
+```mermaid
+flowchart LR
+  A[Sensor no furo] --> B[Gateway na encosta] --> C[Nuvem] --> D[5 níveis de alerta] --> E[Ação: vistoriar, interditar, avisar]
+```
+
+Este repositório é a demonstração do painel do Sense, com dados simulados. Projeto da COLI inscrito no Hack Brasil 2026, na trilha Meio ambiente & economia verde (monitoramento ambiental e climático).
 
 ![Painel do Sense no cenário de ruptura, com a encosta em 3D](docs/painel.png)
 
@@ -18,21 +31,25 @@ Demonstração do painel do Sense, um sistema que mede a encosta por dentro e av
 | Sense, nível Alerta ou acima | 19 de 19 | 5,6 dias | 0,13 |
 | Sense, nível Alarme | 18 de 19 | 3,8 dias | 0,02 |
 
-O alerta só de chuva avisa cedo, mas dispara em toda chuva forte. O Alarme do Sense avisa quase todas as rupturas com dias de antecedência e dá cerca de 21 vezes menos avisos falsos. Os números vêm do simulador deste projeto, e não de uma encosta real. O método e os limites estão em [docs/avaliacao.md](docs/avaliacao.md), e a [página de avaliação](https://mizaelcorreia.github.io/sense-alerta-encostas/avaliacao/) roda o teste de novo no navegador.
+Em palavras simples: olhar só a chuva é como um alarme de carro que toca toda vez que passa um caminhão. Ele avisa cedo, mas toca tanto que ninguém mais liga. O Alarme do Sense avisou 18 das 19 rupturas, quase 4 dias antes, e tocou à toa cerca de 21 vezes menos.
 
-## O problema
+Esses números vêm do simulador deste projeto, e não de uma encosta de verdade. O método está em [docs/avaliacao.md](docs/avaliacao.md), e a [página de avaliação](https://mizaelcorreia.github.io/sense-alerta-encostas/avaliacao/) refaz o teste no seu navegador.
 
-Chuvas extremas estão mais frequentes, e deslizamentos fecham rodovias e matam pessoas no Brasil em quase toda estação chuvosa. Os alertas comuns olham só a chuva acumulada na região. Eles não dizem qual encosta está se mexendo, então avisam demais ou tarde demais. A vistoria visual também chega atrasada, porque o movimento começa metros abaixo da superfície, dias antes de aparecer uma trinca.
+## Por que isso acontece
 
-## A solução
+Encosta é o morro inclinado ao lado de uma estrada ou de uma casa. Quando chove muito, a água entra na terra e a deixa pesada e escorregadia. A terra começa a escorregar devagar, lá embaixo, onde ninguém vê. Dias depois aparece uma rachadura. Às vezes, logo depois, o morro desce de uma vez.
 
-O Sense junta três sinais de cada encosta, de hora em hora:
+Quem olha só a chuva não sabe qual morro está se mexendo. Quem olha só a superfície chega tarde.
 
-1. **Chuva** acumulada em 72 horas.
-2. **Água** no solo, medida por sensores de pressão dentro de um furo.
-3. **Movimento**, medido por uma corrente de sensores de inclinação no mesmo furo. Ela mostra quanto o solo se deslocou em cada profundidade.
+## Como o Sense resolve
 
-As regras transformam esses sinais em cinco níveis. Cada nível tem uma ação definida:
+Fazemos um furo fundo na encosta e colocamos dentro uma fila de sensores, um a cada metro. De hora em hora, o Sense olha três coisas:
+
+1. **Chuva:** quanto choveu nos últimos três dias.
+2. **Água:** quanto a água subiu dentro da terra.
+3. **Movimento:** quanto a terra andou em cada profundidade, e se está andando mais rápido.
+
+Com isso ele escolhe um de cinco níveis, como um semáforo com mais cores. Cada nível já diz o que fazer:
 
 | Nível | Quando | O que acontece |
 |---|---|---|
@@ -44,8 +61,8 @@ As regras transformam esses sinais em cinco níveis. Cada nível tem uma ação 
 
 Duas regras de segurança valem sempre:
 
-- **Dado ausente nunca vira Normal.** Se os sensores param de responder, o painel mostra "Sem dados" e o nível não desce.
-- **Descer é mais lento do que subir.** Um nível só desce depois de 12 horas abaixo dele.
+- **Sem dado não é sinal verde.** Se os sensores param de responder, o painel mostra "Sem dados" e o nível não desce.
+- **Subir é rápido, descer é devagar.** Um nível só desce depois de 12 horas de calma.
 
 ## O que a demonstração mostra
 
@@ -58,7 +75,17 @@ A demonstração roda 120 dias de uma estação chuvosa simulada em quatro cená
 
 Em cada momento o painel mostra o nível, o motivo, a ação, os três sinais com seus limites, o perfil de deslocamento ao longo do furo e o registro das mudanças de nível.
 
-A encosta em 3D gira, aproxima e tem três vistas prontas (perspectiva, corte e planta). Ela mostra o relevo com curvas de nível, o corte com as camadas do terreno, a água subindo no solo, a massa de terra andando sobre a superfície de ruptura e um mapa de calor do deslocamento medido pelos sensores do furo, tudo sincronizado com o dia escolhido. A encosta tem cinco furos instrumentados (F1 a F5). O F1 é o furo do simulador e define o nível. Os outros quatro repetem a leitura do F1 multiplicada por um fator de posição (1 no meio do escorregamento, 0 fora dele), e um clique no rótulo mostra o perfil do furo escolhido. Com chuva, o céu fecha e a chuva aparece na cena. Ao abrir a demonstração sem escolher cenário, a história da ruptura começa sozinha e para logo depois de a encosta romper. Na ruptura, a massa desce animada. A cena também tem árvores, pedras, trincas que abrem na crista, prismas, piezômetro, muro e canaleta no pé do corte, defensas, poças quando chove, nuvens, relâmpagos na chuva forte, viatura de inspeção a partir do nível Alerta e um passeio de câmera no botão Tour. Tudo isso é cenário ilustrativo. O painel também tem camadas que ligam e desligam (geologia, instrumentação, drenagem, rodovia, água e vegetação), ficha técnica ao clicar num furo ou no gateway, quantitativos da instrumentação, um aviso simulado de mensagem nos níveis Alerta e Alarme (nada é enviado) e o botão Relatório PDF, que gera um laudo de uma página pela impressão do navegador. Datas de instalação e bateria das fichas são fictícias. Um seletor de perfil mostra a ideia de controle de acesso por papel: o Engenheiro geotécnico vê tudo, o Operador da concessionária vê nível, ação e sinais, e a Defesa Civil vê nível, aviso e área afetada. É demonstração, sem login. No fluxo previsto, o Alerta avisa o engenheiro e a vistoria, e o Alarme avisa o responsável pela interdição e a Defesa Civil, depois de um operador confirmar. Os furos mandam os dados para um gateway com painel solar no alto da encosta, que envia para a nuvem, e há um pluviômetro ao lado. Carros e caminhões passam na rodovia e, no nível Alarme, o semáforo fica vermelho e a pista aparece interditada, como ilustração da decisão que cabe ao responsável. A forma é ilustrativa, o relevo é gerado por ruído e o deslocamento é ampliado 150 vezes para ficar visível.
+O que dá para ver e mexer:
+
+- **Encosta em 3D.** Gira, aproxima e tem três vistas prontas. Mostra o morro, as camadas de terra, a água subindo e a terra andando. Ao abrir, a história da ruptura começa sozinha.
+- **Cinco furos com sensores (F1 a F5).** Só o F1 é calculado pelo simulador e é ele que define o nível. Os outros quatro repetem o F1 vezes um fator de posição. Clique num furo para ver a ficha dele.
+- **Caminho do dado.** Os furos mandam os dados para uma caixa com painel solar no alto do morro (o gateway), que envia para a nuvem.
+- **Estrada viva.** Carros passam. No nível Alarme o semáforo fica vermelho e a pista aparece fechada, como exemplo da decisão que cabe ao responsável.
+- **Camadas, ficha técnica, quantitativos e Relatório PDF** de uma página.
+- **Perfis.** Engenheiro vê tudo, Operador vê o essencial, Defesa Civil vê o aviso e a área afetada. É demonstração, sem login.
+- **Cartão Operação.** Estimativa grosseira de dias até romper (com faixa de erro), saúde dos sensores, resumo das últimas 12 horas, fila de inspeção com seis encostas fictícias, perguntas prontas respondidas por regras (não é um modelo de linguagem), registro de vistoria com foto que fica só na aba, e trilha das últimas ações.
+
+O que é só cenário: a forma do morro, árvores, pedras, carros, datas de instalação, bateria e as mensagens de aviso (nada é enviado). O movimento é ampliado 150 vezes para ficar visível.
 
 ## Como executar
 
